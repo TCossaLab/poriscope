@@ -3,7 +3,7 @@
 An Agent Skill for recognising when a lesson deserves to be written down, deciding where it belongs
 (memory, `CLAUDE.md`, a project skill, an existing skill, or a new one), and building, maintaining and
 installing skills in the shape `planning-and-executing-changes`, `refactoring-codebases` and a
-repository architecture skill were built in. Eighteen lessons, series S. It defers to Anthropic's
+repository architecture skill were built in. Twenty-three lessons, series S. It defers to Anthropic's
 `skill-creator` for evals, benchmarks, description tuning and packaging.
 
 ## Install
@@ -26,7 +26,7 @@ Then confirm it appears in the skill listing as `building-skills`.
 | Path | What |
 |---|---|
 | `SKILL.md` | Stance, when a skill is needed and where a lesson goes, the build procedure, standing rules, red flags |
-| `reference/` | `recognizing.md` (S1-S7), `anatomy.md` (house shape, S8-S12), `maintaining.md` (S13-S18), `lesson-index.md` |
+| `reference/` | `recognizing.md` (S1-S7), `anatomy.md` (house shape, S8-S12, S19, S20), `maintaining.md` (S13-S18, S21-S23), `lesson-index.md` |
 | `templates/` | Skill proposal, SKILL.md skeleton, lesson, README skeleton |
 | `scripts/check_skill.py` | Checks one skill's frontmatter, size, links and index; with `--root`, nesting, reserved names and drifted synced copies |
 
@@ -37,6 +37,11 @@ user's memory on recording lessons after first-of-a-kind work, the Claude Code s
 (https://code.claude.com/docs/en/skills) and the Agent Skills specification
 (https://agentskills.io/specification). The cases are from building and maintaining those skills in
 September and October 2026; S13, S14 and S18 come from defects found while writing this one.
+
+S19 to S23, and the second cases under S10 and S16, were added on 2026-11-25 from work in another repository
+(thirteen sibling skills restructured there), in a copy of this skill made in that repository the same day,
+and carried back here; the two copies matched on that date apart from this paragraph. By S14 they are two
+sources: a later change is carried from one to the other by hand, or one of them is retired.
 
 ## Maintaining it
 

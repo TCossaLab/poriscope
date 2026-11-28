@@ -17,6 +17,8 @@ piece there?*
 - S10 Put what matters most at the top of SKILL.md
 - S11 Generalise the rule, keep the case
 - S12 Write standing rules, not one-time steps
+- S19 The frontmatter must parse: no unquoted colon followed by a space
+- S20 The listing has a budget: in a family of skills every description stays short
 
 ## The layout
 
@@ -159,6 +161,15 @@ scripts and long procedure detail last or in reference files. Measure: about 4 c
 tokens, all of it survives) and `refactoring-codebases/SKILL.md` 18,801 (about 4,700 - its red flags and
 scripts tables are the part nearest the cut).
 
+*Case:* on 2026-11-25 thirteen sibling skills, built from one template and grown by appending each new rule
+at the end, ran from 9,000 to 19,500 tokens. In eleven the 5,000-token mark fell before the fourth standing
+rule, every one would have lost its red flags, and the rules lost first were the newest. Each was reordered
+(the head, the stance, the standing rules in a line or two each, then the reference table, the procedure, and
+a dozen red flags), with every rule's full wording moved to a reference file under the same number. A rule
+appended at the end of a long `SKILL.md` is the first to go: give it a line where the rules are and put the
+detail in a reference file. Text dense with IDs and quotations runs nearer 3.5 characters a token, so 17,500
+characters is the safer line for where the rules must end.
+
 ## S11 · Generalise the rule, keep the case
 
 A general skill's rules name no project, file or class; its cases may, generalised enough to read
@@ -179,3 +190,32 @@ notes and keeps current, so its state survives in the conversation rather than i
 *Case:* both method skills say "copy this checklist into your working notes and keep it current" rather
 than listing steps to follow once; the Claude Code documentation gives the same advice for a skill whose
 guidance stops being followed after the first response.
+
+## S19 · The frontmatter must parse: no unquoted colon followed by a space
+
+A YAML value that holds a colon followed by a space, or a space followed by `#`, and is not in quotation
+marks does not parse. Claude Code then loads the skill with no fields: `/skill-name` still works, the
+listing shows the body's first line where the description should be, and nothing reports an error. In a
+description, write a dash or a semicolon where a colon would go, or put the whole value in quotation marks.
+`scripts/check_skill.py` fails a frontmatter value with either pattern.
+
+*Case:* on 2026-11-25 two of twenty-two project skills had a colon and a space inside an unquoted
+description ("... anything about quantum in Canada: the quantum sub-fund ..."). One session listed one of
+them by its first heading; a later session on the same files listed the description whole, so a build may
+tolerate the fault and the next may not. This checker had passed both files, because its own reader took
+everything after the first colon as the value. Both descriptions were reworded with a dash.
+
+## S20 · The listing has a budget: in a family of skills every description stays short
+
+All the descriptions in a session share one budget (1 percent of the context window in the documentation
+read on 2026-11-25; `skillListingBudgetFraction` changes it). Over the budget, the skills invoked least are
+listed by name only, and a skill listed by name only is matched on its name alone. So the cost of a long
+description is paid by the other skills (S3): lead with what triggers the skill, keep the words a person
+would type, and leave the inventory of contents to `SKILL.md`. Where several skills come from one template,
+hold each to about 600 characters and count the total. Name a skill by its topic, since the name is what is
+left when the description is dropped.
+
+*Case:* on 2026-11-25 twenty-two project skills had descriptions of 820 to 1,024 characters, 22,000 in all.
+Two of thirteen sibling skills were listed by name only, with fourteen plugin skills. The thirteen were cut to
+between 536 and 692 characters by removing the list of what each skill holds and keeping its trigger words;
+the total fell to 16,700 and the next listing showed all thirteen.

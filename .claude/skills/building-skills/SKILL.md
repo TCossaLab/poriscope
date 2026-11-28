@@ -75,7 +75,7 @@ Skill progress:
 - [ ] 1. Harvest: every lesson with its real case, from the conversation, corrections log, memory, decision log
 - [ ] 2. Generalise: project names out of the rules; cases kept, generalised; IDs assigned (unique across siblings)
 - [ ] 3. Write: SKILL.md from templates/SKILL-skeleton.md; one reference file per activity; index; README
-- [ ] 4. Description: what + when, every stage named, triggers in the user's words, <= 1,024 chars
+- [ ] 4. Description: what + when, every stage named, triggers in the user's words, <= 1,024 chars (about 600 in a family of siblings); no unquoted colon-space (S19, S20)
 - [ ] 5. Wire: CLAUDE.md pointer / standing-rule copies; links to sibling skills by relative path
 - [ ] 6. Verify: check_skill.py clean; skill shows in the listing, unprefixed; scripts run --help
 - [ ] 7. Report: what was recorded where, and what was deliberately not recorded
@@ -123,11 +123,15 @@ they were not told about.
 
 1. **Sort by audience first; extend before creating** (S1, S2).
 2. **Every lesson carries its case** - date, what happened, the number (S9).
-3. **Never renumber a lesson ID**; a moved lesson keeps its ID, and IDs are unique across sibling skills (S16).
+3. **Never renumber a lesson ID or a standing rule**; a moved lesson keeps its ID, IDs are unique across
+   sibling skills, and a pointer to another skill's rule names that skill (S16, S22).
 4. **One editable source per skill**; every other copy is regenerated from it, never edited (S14).
 5. **A skill change is finished when it loads**, not when the file is written (S13).
 6. **Ask before creating, renaming, splitting or deleting a skill**; adding a lesson needs only a report.
 7. **A rule that must hold every time goes in a hook or always-loaded instructions**, not only a skill (S6).
+8. **A rule that several skills share is written once**, in the skill they are loaded with, and each skill
+   points to it; a rule's wording is never pasted into a second skill (S21).
+9. **A tool's limit is stated with its mark**: tested in this build, documented, or recalled (S23).
 
 ## Red flags - stop and check
 
@@ -148,10 +152,16 @@ they were not told about.
 | You want evals for a long-horizon method skill | Will a single answer show the difference? If not, a narrow `skill-creator` comparison or the next real piece of work | S17 |
 | A skill keeps loading for the wrong requests, or not for the right ones | `skill-creator` description optimization with near-miss negatives | S8 |
 | The description is over 1,024 characters | It loads in Claude Code but fails a claude.ai upload | S18 |
+| A description holds a colon followed by a space, or the listing shows a skill's first line where its description should be | The frontmatter did not parse: reword with a dash, or quote the value | S19 |
+| A skill is listed by name only, or a family of sibling skills each has a description near the limit | The listing's budget: shorten every sibling's description, triggers first | S20 |
+| The same rule stands in several skills, or a new rule is about to be appended to each of them | One home in the skill they load with; a pointer line in each | S21 |
+| A restructure is about to renumber standing rules, or "rule 12" points into another skill with no skill named | The number is an address: keep it, and name the skill | S22 |
+| "Reads are cut at N characters", "it loads whole", or any tool limit stated from memory | Test it in this build; mark it tested, documented, or recalled | S23 |
+| A new rule is about to go at the end of a long `SKILL.md` | A line where the rules are, inside the first 5,000 tokens; the detail in a reference file | S10 |
 
 ## Script and templates
 
-`scripts/check_skill.py` (stdlib-only Python 3.9+; run with `--help`): for one skill, checks frontmatter,
+`scripts/check_skill.py` (stdlib-only Python 3.9+; run with `--help`): for one skill, checks frontmatter (that it parses),
 name, description length, `SKILL.md` size, relative links, Contents sections in long reference files, and
 that every lesson heading is in the index and every index entry has a heading; with `--root`, finds skill
 folders nested too deep, folders with no `SKILL.md`, reserved names, and personal skills shadowed by a

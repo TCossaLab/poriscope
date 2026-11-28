@@ -146,6 +146,27 @@ def check_skill(skill: Path, siblings: list[Path], rep: Report) -> None:
         )
         fm = {}
 
+        # A strict YAML loader refuses an unquoted value that holds ": " or " #"; Claude Code then loads the
+    # skill with no fields and reports nothing (S19). parse_frontmatter above is lenient, so look again.
+    block = text.split("\n---", 1)[0].splitlines()[1:] if text.startswith("---") else []
+    for line in block:
+        m = re.match(r"^([A-Za-z_][\w-]*):\s?(.*)$", line)
+        if not m:
+            continue
+        value = m.group(2).strip()
+        if value[:1] in ("'", '"', "|", ">"):
+            continue
+        if ": " in value:
+            rep.error(
+                f"frontmatter key '{m.group(1)}' holds an unquoted colon followed by a space (near "
+                f"'{value[max(0, value.find(': ') - 25):value.find(': ') + 12]}'): a strict YAML loader rejects "
+                "the block and the skill loads with no description"
+            )
+        if " #" in value:
+            rep.error(
+                f"frontmatter key '{m.group(1)}' holds an unquoted ' #': the rest is read as a comment"
+            )
+
     name = fm.get("name", skill.name)
     if name != skill.name:
         rep.error(f"name '{name}' does not match folder '{skill.name}'")

@@ -21,6 +21,8 @@ the sibling skills use are listed in [anatomy.md](anatomy.md), "Lesson IDs and t
 - **S10** Put what matters most at the top of SKILL.md
 - **S11** Generalise the rule, keep the case
 - **S12** Write standing rules, not one-time steps
+- **S19** The frontmatter must parse: no unquoted colon followed by a space
+- **S20** The listing has a budget: in a family of skills every description stays short
 
 ## Maintaining (S) - [maintaining.md](maintaining.md)
 
@@ -30,3 +32,6 @@ the sibling skills use are listed in [anatomy.md](anatomy.md), "Lesson IDs and t
 - **S16** Move lessons verbatim, keep their IDs, and check by script
 - **S17** Judge a long-horizon skill by the next real piece of work
 - **S18** Keep a skill uploadable if it will ever leave the machine
+- **S21** A rule that several skills share has one home; each skill carries a pointer and its own cases
+- **S22** A standing rule's number is an address too
+- **S23** A tool's limit is a claim: test it in the build in use
