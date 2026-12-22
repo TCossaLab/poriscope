@@ -65,7 +65,9 @@ def test_a_replayed_trace_is_not_drawn_without_its_recorded_filter(
     )
 
     said = rawdata.said  # type: ignore[attr-defined]
-    assert all(len(call.args[0]) == 0 for call in drawn.call_args_list), "drawn unfiltered"
+    assert all(
+        len(call.args[0]) == 0 for call in drawn.call_args_list
+    ), "drawn unfiltered"
     assert any(GONE in line for line in said), said
     ask.assert_called_once()
     assert ask.call_args.args[3] == "update_trace"
