@@ -45,7 +45,8 @@ Poriscope is built from two layers that use the *same* MVC pattern recursively:
 ## Plugin discovery and instantiation
 
 - `MainModel.populate_available_plugins()` walks `poriscope/plugins/` **and** the
-  user plugin folder (`%LOCALAPPDATA%/Poriscope/user_plugins`, appended to `sys.path`),
+  user plugin folder (`config.json`'s `User Plugin Folder`, by default
+  `%LOCALAPPDATA%/Poriscope/user_plugins`; `main_app.py` appends it and its parent to `sys.path`),
   importing every `.py` file and keeping only classes matching the module's own
   filename that subclass one of the allowed `Meta*` base classes. A plugin is just a
   Python file dropped in the right subfolder — no registry/manifest to update.
@@ -86,10 +87,12 @@ Poriscope is built from two layers that use the *same* MVC pattern recursively:
     (`test_every_plugin_and_widget_file_is_measured_or_excluded`), then
     `python scripts/measure_duplication.py --update` in the same commit, the reason in the
     commit message if the number rose;
-  - its conformance recipe in `tests/unit/plugins/conformance/_recipes.py`: each family's
-    dict raises `KeyError` naming itself for a plugin without one (`READER_DATASET_BUILDERS`,
+  - its conformance recipe in `tests/unit/plugins/conformance/_recipes.py`, if it is a reader,
+    filter, event finder, event fitter or conditioning loader: each of those families' dicts
+    raises `KeyError` naming itself for a plugin without one (`READER_DATASET_BUILDERS`,
     `EVENT_FINDER_SETTINGS`, `EVENT_FITTER_SETTINGS`, `FILTER_SETTINGS`,
-    `CONDITIONING_LOADER_BUILDERS`). A reader also takes
+    `CONDITIONING_LOADER_BUILDERS`); writers and loaders are built generically and fail only on
+    a setting with no default. A reader also takes
     `READER_EXTRA_SETTINGS` for a setting with no default, and any format-specific fuzz
     mutation in `MUTATIONS` (the shared ones follow `READER_DATASET_BUILDERS` automatically);
   - `poriscope/exposed.py`'s imports and `__all__`, so scripts can import it;
@@ -114,7 +117,8 @@ Poriscope is built from two layers that use the *same* MVC pattern recursively:
   `new_plugin.py`'s `FAMILIES`; the family list in `BaseDataPlugin`'s docstring; the compliance
   test's `META_CLASSES`, where the base must redeclare `BaseDataPlugin`'s abstract methods; the
   family lists in `check_mvc_boundary.py`, `check_plugin_module_level.py` and
-  `measure_duplication.py`; a conformance recipe dict and a family suite under
+  `measure_duplication.py`, and the `plugin-module-level` hook's `files:` pattern in
+  `.pre-commit-config.yaml` (missed that day, added 2026-11-16); a conformance recipe dict and a family suite under
   `tests/unit/plugins/conformance/`; a backend docs page in its toctree; every sentence that counts
   the families (docs, `CLAUDE.md`, this skill); and the tests that pin the family set
   (`test_main_model`, `test_main_view`).

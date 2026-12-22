@@ -12,7 +12,7 @@ can it move for the wrong reason?*
 - I9 Check whether the instrument can still see the code you are about to move
 - I17 Separate refactor-only gates from result gates at build time
 
-The general measurement lessons - I1-I3, I5, I6 and I10-I16, including exact-match ratchets,
+The general measurement lessons - I1-I3, I5, I6, I10-I16, I18 and I19, including exact-match ratchets,
 writing down each instrument's blind spots and not letting a gate force the code to lie - are in
 the general skill's [measurement.md](../../planning-and-executing-changes/reference/measurement.md). This file adds the instruments a
 refactor needs while code is moving.

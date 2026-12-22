@@ -47,7 +47,7 @@ and neither the View nor the Controller should reach a plugin any other way. See
 
 **Computation you inherit**
 
-Two pieces of shared numerics live here, so no tab writes them twice and no View has to
+Four pieces of shared numerics live here, so no tab writes them twice and no View has to
 import ``numpy`` to get them:
 
 - ``logscale_and_filter_columns(*data, log_flags=...)`` drops every row in which any
@@ -58,6 +58,12 @@ import ``numpy`` to get them:
   trace. The samples and the rate are the Model's, so the axis is derived here; the scale
   and offset serve both an event plot in microseconds and a trace plot in seconds from the
   start of a recording.
+- ``power_spectral_density(data, samplerate, segment_length, overlap)`` is Welch's estimate
+  of a trace's PSD (Hann window, density scaling), so one segment length and overlap give the
+  same spectrum in every tab; Raw Data's **Update PSD** uses it.
+- ``fit_power_law(frequency, psd, start, end)`` fits a straight line to log10 PSD against
+  log10 frequency over that range and returns its slope and intercept; the spectrum's value
+  at 1 Hz is ``10**intercept``.
 
 **Caching and reporting**
 

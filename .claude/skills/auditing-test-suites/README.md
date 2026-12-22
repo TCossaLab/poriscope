@@ -2,7 +2,7 @@
 
 The method for auditing a whole test suite for speed and for value: finding where a run's time goes,
 tracing it to the leaks that cause it, parallelising safely, and judging every test by what it would
-catch today, with mutation evidence for every change. 30 lessons in three series - T (speed), Q (value)
+catch today, with mutation evidence for every change. 31 lessons in three series - T (speed), Q (value)
 and O (orchestrating the work across parallel agents) - with two scripts and two templates. It builds
 on `planning-and-executing-changes`, whose testing and verification lessons it cites by ID.
 
@@ -22,7 +22,7 @@ Then confirm it appears in the skill listing under its bare name.
 | Path | What |
 |---|---|
 | `SKILL.md` | When to run it, the stance, the procedure, standing rules, red flags, scripts and templates |
-| `reference/speed.md` | T1-T11: measuring a run, leaks and their amplifiers, harness fixes, parallel workers, repeated work |
+| `reference/speed.md` | T1-T12: measuring a run, leaks and their amplifiers, harness fixes, parallel workers, repeated work, summaries under parallel workers |
 | `reference/value.md` | Q1-Q10: the verdicts and their evidence, vacuous shapes, frozen bugs, redundancy, structural tests, dead code |
 | `reference/orchestrating.md` | O1-O9: slicing, briefs, worktrees and cherry-picks, resource limits, merging, gating, the findings page |
 | `reference/lesson-index.md` | Every lesson by ID |

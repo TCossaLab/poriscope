@@ -10,7 +10,7 @@ audited and armed.
 - N1 Scope the net by what moves, and derive the list
 - N13 An expected golden diff needs a stated rule
 
-The general testing lessons - N2-N12 and N14-N17, including stubbing collaborators as they really
+The general testing lessons - N2-N12 and N14-N18, including stubbing collaborators as they really
 behave, test-first mechanisms, mutation-proving pins and never reshaping code to keep a test
 passing - are in the general skill's [testing.md](../../planning-and-executing-changes/reference/testing.md). This file adds how to build a
 net before a refactor moves anything.

@@ -106,7 +106,8 @@ values 2.0 wrote; to compare with 3.0, run the step again.
   finding one population; a real population narrower than half a bin is kept.
 - The Protein tab gives no fit to an event holding fewer than 5 independent measurements: a
   filtered trace's neighbouring samples are nearly copies of each other, so a short event
-  cannot resolve two populations. The status panel says how many events this left unfitted.
+  cannot resolve two populations. Its histogram is still drawn, and the status panel says how
+  many events, or on the event page which ones, this left unfitted.
 
 **Readers and filters** (everything read from raw data):
 
@@ -147,24 +148,48 @@ Data plugins:
   ``_write_experiment_metadata``.
 - ``MetaEventFinder.get_single_event_data`` raises ``IndexError`` for an index with no event
   instead of returning ``None``.
+- ``MetaDatabaseLoader.load_metadata``, ``load_metadata_raw``, ``query_database_directly`` and
+  ``_load_metadata`` raise on a failed query instead of returning ``None``: a refused condition
+  or a query the database rejects raises ``ValueError``, one that fails while it runs raises
+  the database's own error, and an empty frame still means no rows. A loader's own ``_load_metadata`` must raise rather than return ``None``, and code that
+  tested the result for ``None`` must catch the exception instead.
 - ``MetaDatabaseLoader.load_event_data`` yields ``padding_before`` and ``padding_after`` as
   floats in microseconds.
+- A setting declared ``int`` refuses ``True`` and ``False`` when settings are applied.
 - ``BaseDataPlugin.replace_raw_settings_option`` and ``ABF2Header`` are removed, and
   ``TCossaLabABFReader`` and ``LegacyElementsReader`` are now subclasses of ``ABFReader``.
+- ``ChimeraReader20240501`` is now ``ChimeraReaderVC400`` and ``ChimeraReader20240101`` is
+  gone; import the new name.
+- A filter must be thread-safe: it is never run one channel at a time, whatever
+  ``force_serial_channel_operations`` returns (see :ref:`serial_channel_operations`).
 
 Analysis tabs:
 
 - Recorded actions are declared on Controller methods only: ``register_action`` takes the
-  action's name and requires ``kind=``, ``MetaView.record_action`` and
-  ``MetaView.discard_last_tab_action`` are removed, and an action file saved by an earlier
-  version is refused.
+  action's name and requires ``kind=``, a ``view``'s ``depends_on`` names exactly two
+  parameters, every recorded value reaches ``write_back`` by name in ``kwargs``,
+  ``MetaView.record_action``, ``MetaView.discard_last_tab_action`` and
+  ``MetaView.update_actions_from_json`` are removed (replay goes through
+  ``MetaController.replay``), and an action file saved by an earlier version is refused.
 - The plot configuration is read and written by the tab's Model
   (``MetaModel.save_plot_configuration`` and ``read_plot_configuration``).
-- ``MetaView.update_plot_data`` and ``MetaView.plot_data`` are removed; draw through the tab's
-  own View methods.
+- ``MetaView.update_plot_data``, ``MetaView.plot_data`` and ``MetaView.lock`` are removed;
+  draw through the tab's own View methods.
+- ``WalkthroughMixin.show_walkthrough_intro`` is removed: only the main window shows the
+  tutorial's intro.
 - ``DataPluginModel.apply_settings`` is removed; call ``apply_settings`` on the plugin itself.
+- A ``BaseLineEdit`` is no longer an application event filter, so an ``eventFilter`` override
+  on one no longer sees every application event.
+- ``BaseValidator.line_edit`` is a read-only property holding its field weakly; it is ``None``
+  once the field is gone.
 - ``MetaSubsetTabControls`` requires ``validate_inputs``, ``MetaSubsetTabView`` requires
   ``_replot_after_shift``, and ``MetaEventTabView`` requires ``_event_controls`` and
   ``_handle_plot_events``.
-- Many signals and methods of the Raw Data, Metadata, Protein and Clustering tabs are renamed,
-  moved or removed; check the changelog before subclassing one.
+- The subset-tab bases lose the event-plot round trip (``event_plot_data_requested``,
+  ``set_event_plot_data_generator``, ``plot_events_generator``, ``load_event_plot_data``; a
+  Controller calls ``fetch_event_plot_data``), ``scatterplot_requested`` and
+  ``filter_scatterplot``, and the column-name requests, which moved to the Metadata tab.
+- The Raw Data and Event Analysis tabs' ``event_plot_requested`` carries the events as range
+  text (``"0-4,7"``), and their Controllers' Plot Events slots take ``event_range: str``.
+- Many other signals and methods of the Raw Data, Event Analysis, Metadata, Protein and
+  Clustering tabs are renamed, moved or removed; check the changelog before subclassing one.

@@ -9,8 +9,9 @@ the shipped tabs use - a controls panel, the View's action dispatch, an intent s
 recorded Controller action and a Model that does the computation. It uses no data plugins
 and no worker threads.
 
-It was generated with ``python scripts/new_plugin.py AnalysisTab SimpleCalc`` and then
-filled in. The four files live at ``docs/source/_static/examples/simple_calc/``, and every
+It was generated with ``python scripts/new_plugin.py AnalysisTab SimpleCalc --output-dir
+docs/source/_static/examples/simple_calc`` and then filled in. The four files live at
+``docs/source/_static/examples/simple_calc/``, and every
 code block on this page is included from them. To try it, copy them into your user plugin
 folder (see :ref:`settings`) and restart Poriscope; ``SimpleCalcController`` is then in the
 Analysis menu.

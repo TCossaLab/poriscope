@@ -55,25 +55,31 @@ persistence or a saved file's format, even with no code planned. Regardless:
 - A tab never imports another tab's modules and reaches data plugins only through
   `MetaModel.call()`; do not rebuild the removed `global_signal` bus.
 - Generate new data plugins and analysis tabs, never hand-write them:
-  `python scripts/new_plugin.py <Meta* base | AnalysisTab> <Name>` (`--list` shows the
-  choices). The skill lists the repository registrations a new data plugin also needs.
+  `python scripts/new_plugin.py <Meta* base | shipped plugin | AnalysisTab> <Name>` (`--list`
+  shows the choices). The skill lists the repository registrations a new data plugin also needs.
 
 ## Testing conventions
 
 - **Run the whole suite before every commit: `pytest -n auto`**, with no paths and no marker
   filter, in the background redirected to a file. Iterating on one test while debugging is
   fine; the gate is a full green run right before the commit. Docs-only changes need no run.
+  Run `pytest tests/unit/scripts` first: its ratchets fail on any function added or removed,
+  and a full run that ends on one is a run spent twice.
 - **Gate a merge on a clean copy of the exact commit**: `git worktree add --detach <path>
   <commit>`, then `python scripts/generate_all_autodoc_rst.py` there (or the autodoc tests
-  skip). If the clean copy and the shared checkout disagree, save `git status --ignored` from
-  the checkout before touching anything (why: `DECISIONS.md`).
+  skip), the full suite, and, when a docstring or `docs/` changed, `python -m sphinx -W
+  --keep-going -b html -d <tmp>/doctrees docs/source <tmp>/html`: a dead reference otherwise
+  surfaces only in the `post-merge` hook, after the merge. If the clean copy and the shared
+  checkout disagree, save `git status --ignored` from the checkout before touching anything
+  (why: `DECISIONS.md`).
 - Qt cleanup belongs in the root `tests/conftest.py`, which deletes every leftover window and
   fails the test on a survivor - never in one directory's conftest (lesson N17).
 - A cost paid once per test, multiplied across a growing family, slows the suite with every
   test green. Build expensive setup once per session, and compare a new family's per-test
   time with its directory's (`scripts/test_durations.py`, QA page "Test Durations").
-- `tests/unit/` mirrors `poriscope/`, except that analysis-tab triads are tested in
-  `tests/unit/views/` and `tests/unit/controllers/`.
+- `tests/unit/` mirrors `poriscope/`, except that an analysis tab is tested by role: its
+  Controller in `tests/unit/controllers/`, its Model in `tests/unit/models/`, and its View and
+  controls panel in `tests/unit/views/`.
 - `test_plugin_compliance.py` compares generic annotations by equality: copy a base method's
   signature verbatim into an override, and run the test after touching any `Meta*` base or
   plugin signature.
@@ -160,10 +166,11 @@ generalises beyond Poriscope goes into a skill, not this file.
   in `planning-and-executing-changes`): `changelog.md`, `DECISIONS.md`, `future_fixes.md`, this
   file, the skills and the hand-written docs, each cut verified against the code, landed before
   the preparation commit.
-- Prepare a release up to, not including, `git flow release finish`: `release start`, bump
-  `poriscope/constants.py` and `CITATION.cff`, date the `changelog.md` header, a full green
-  suite, the preparation commit, then push the release branch and see CI green. A human runs
-  `GIT_MERGE_AUTOEDIT=no git flow release finish <version>` interactively (the tag editor opens
+- Prepare a release up to, not including, `git flow release finish`: `release start`, set the
+  version and release date in `poriscope/constants.py` and `CITATION.cff`
+  (`scripts/check_version_consistency.py` checks they agree), date the `changelog.md` header, a
+  full green suite, the preparation commit, then push the release branch and see CI green. A human
+  runs `GIT_MERGE_AUTOEDIT=no git flow release finish <version>` interactively (the tag editor opens
   empty; do not pass `-m`, which duplicates the annotation), checks the annotation - fix a
   duplicated one with `git tag -d <tag> && git tag -a <tag> -m "<tag>" <commit>` - and pushes
   `main`, `develop` and the tag. Why: `DECISIONS.md`.

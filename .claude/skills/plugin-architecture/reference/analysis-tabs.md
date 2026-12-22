@@ -77,6 +77,8 @@ list `plugin_args`, keep arguments small). What bit in practice:
   say something.
 - **Honour plugins that cannot run channels concurrently**:
   `with self.call(family, key, "serialize_channel_operations"):` around the per-channel work.
+  A filter is the exception: it runs as a plain callable inside other plugins' loops and is
+  never serialised, so it must be thread-safe by itself (`DECISIONS.md` 2026-11-18).
 - **Time the work before designing it.** Seconds per plot on real data means workers with progress, and
   keeping results so a replot is instant.
 

@@ -33,7 +33,7 @@ program still work for a person using it?*
 Before every commit:
 
 1. Full suite, no path arguments, no marker filter - run in the background with the full output
-   redirected to a file (`scripts/run_logged.py -- <test command>`).
+   redirected to a file (`scripts/run_logged.py --log <file> -- <test command>`).
 2. Read the real summary line from this run's log, and the sentinel exit code. If they disagree,
    investigate (V2).
 3. All static gates, reading every hook's verdict, not the last few lines.

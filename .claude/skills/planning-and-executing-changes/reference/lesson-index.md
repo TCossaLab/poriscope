@@ -3,7 +3,7 @@
 Every lesson in this skill, by ID. Grep this file for a symptom or keyword, then open
 the linked file and read the lesson in full - the case matters as much as the rule.
 The sibling skills (refactoring-codebases, porting-applications, auditing-test-suites,
-building-skills) add their own lessons under the same ID scheme; IDs are unique across all six.
+building-skills) add their own lessons under the same ID scheme; IDs are unique across all five.
 
 ## Discovery (D) - [discovery.md](discovery.md)
 

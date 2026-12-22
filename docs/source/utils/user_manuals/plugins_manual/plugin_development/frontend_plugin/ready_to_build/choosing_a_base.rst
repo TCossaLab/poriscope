@@ -95,8 +95,9 @@ The same split, and you normally match it to whichever View you chose.
        state
      - MetadataController, ProteinController
    * - ``MetaEventTabController``
-     - ``update_available_plugins``, ``_resolve_callable_filter`` and
-       ``_verify_filter_samplerate``
+     - ``update_available_plugins``, ``_resolve_callable_filter``,
+       ``_verify_filter_samplerate`` and ``_expand_event_range``, which reads a recorded Plot
+       Events' range text (``"0-4,7"``) back into indices
      - RawDataController, EventAnalysisController
 
 ``MetaController`` and ``MetaEventTabController`` ask for ``_init`` and
@@ -118,8 +119,8 @@ data access belong — see :doc:`metamodel_base`.
      - What it adds
      - Shipped tabs
    * - ``MetaModel``
-     - the plugin call, worker management, the logscale filter, the plot time base,
-       plot-data caching
+     - the plugin call, worker management, the logscale filter, the plot time base, the PSD
+       and its power-law fit, plot-data caching
      - ClusteringModel, ConditioningModel, RawDataModel, EventAnalysisModel
    * - ``MetaSubsetTabModel``
      - the events-table lookups behind an event plot, and the subset filter file's JSON

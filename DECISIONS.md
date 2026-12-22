@@ -5,16 +5,19 @@ the same question is not re-litigated from scratch. Each entry is context, the d
 the evidence, and what would make it worth revisiting. Detail about work that *was* done
 lives in `changelog.md` and git history.
 
-Entries referring to "step 3/4/6/7" mean stages of the full-codebase type-annotation pass,
-which ran through August 2026 and is complete. The step numbers only date the decision.
-
-Entries from September 2026 that name a "Step 4a", "5c.1", "Decision C", "Tier A" or the
-"closeout" refer to the 2.0.0 refactor plan, `refactor_2.0.0.md`, deleted at release; it is
+Entries from September 2026 that name a step ("Step 2", "Step 4a", "5c.1", "Step 7"), a
+"Decision C", a "Tier A" or the "closeout" refer to the 2.0.0 refactor plan,
+`refactor_2.0.0.md`, deleted at release; it is
 in git history (`git show d40853b4^:refactor_2.0.0.md`), with the exit review's before/after
 figures. Its method rules are the `refactoring-codebases` and `planning-and-executing-changes`
-skills. Like the annotation-pass numbers, these labels only date and place the decision.
+skills. These labels only date and place the decision.
 `future_refactors_and_features.md`, cited by some entries, was folded into `future_fixes.md`
 and deleted on 2026-09-27; it too is in git history.
+
+Entries from October and November 2026 that name a "Ruling A" to "H", "rulings G1-G5", "S1.3",
+the "step 1 harness", "step 8" or "Step 9a" refer to the 3.0 plan and its pre-release rulings,
+which were working pages and are not kept. Each entry states what was ruled; the labels only
+date and place it.
 
 ---
 
@@ -101,7 +104,7 @@ acquisition settings are found. `ChimeraReader20240101` read them from JSON embe
 of the `.log`, ending `<END HEADER>`; `ChimeraReader20240501` from a companion `.json`. The first
 carried a deprecation notice from 2.0.0, but the lab's real-data tier holds a 2024-01 set only it
 could open, so removing it alone would have dropped a format. Removing or renaming a shipped plugin
-class is a break, so it was done before 3.0 is cut.
+class is a break, so it was done before 3.0 was cut.
 
 **Decision** (Kyle, 2026-11-18). One reader, `ChimeraReaderVC400`, named as `ChimeraReaderVC100`
 is. It tells the layout from the file: a marker in the first 10,000 bytes means the settings are
@@ -124,8 +127,8 @@ session with a Chimera reader would lose the reader and everything that depends 
 (`diff` after normalising the name). Synthetic recordings written in both layouts from one seed
 read sample for sample alike. The conformance suite drives the reader over the companion layout;
 the embedded layout's malformed-input cases are in
-`tests/unit/plugins/datareaders/test_chimera_both_layouts.py`. Not yet run: the real 2024-01 set
-through the merged reader, against the goldens the removed reader recorded (queued, owner Kyle).
+`tests/unit/plugins/datareaders/test_chimera_both_layouts.py`. The real 2024-01 set reads through
+the merged reader: the real-recording tier passed on it on 2026-11-19 (15 passed, 3 skipped).
 
 **Revisit if** another shipped plugin is renamed (add a row to the map; do not add an alias), or
 the VC400 gains a third layout that the marker cannot tell from the other two.
@@ -1035,6 +1038,8 @@ records the reset twice, as Plot Events did before this).
 
 **Decision.** `register_action` binds each call to the method's signature and saves every value by name, defaults
 filled in, in every tab. Replay binds a saved entry before calling it, and reports and skips one that no longer fits.
+*Amended 2026-11-18: a value under a name the action does not take is set aside first and named on the panel
+(`MetaController.values_an_action_takes`), so a parameter a later minor adds does not make the entry unfit.*
 *Settled 2026-11-09: a file saved before this, or by 2.0, is refused whole at Load Plot Configuration.*
 
 **Rejected.** Saving positionally (unreadable); converting old files now (the saved-history format changes again).
@@ -1077,13 +1082,13 @@ which Plot Events sets to the event grid.
 
 ## 2026-10-26 - A recorded Event Analysis fit carries no loader
 
-**Context.** `request_fitting_statuses` refuses a fit when the loader selected in the tab is not the one the fitter was built on, once, before any channel starts (`EventAnalysisController.py:473`). The recorded fit (`fit_events`, `fit_channel`) could carry the loader and repeat that check.
+**Context.** `request_fitting_statuses` refuses a fit when the loader selected in the tab is not the one the fitter was built on, once, before any channel starts. The recorded fit (`fit_events`, `fit_channel`) could carry the loader and repeat that check.
 
 **Decision** (Carolina, 2026-10-26). `fit_channel` takes the fitter, the channel and the filter key only. The loader check stays on the click path, where the loader is selected.
 
 **Why.** A fitter reads only its own loader, so the selection never changes what a fit computes (`MetaEventFitter.fit_events` uses `self.eventloader`, `:558`, `:570`, `:587`; `DECISIONS.md` 2026-10-20), and `fit_channel` never reads a loader. The check guards what the user is looking at against what the fitter reads, so a recorded loader could only repeat it with the old selection and would not change what runs. `plot_events` does carry the loader because a plot reads the selected loader's events.
 
-**Revisit if** a replayed entry can run a fit under a fitter key whose fitter now sits on a different loader than when it was recorded: the replay would then fit a file the original did not. The Edit dialog cannot cause it, because it disables the source-plugin dropdown when editing (`DataPluginController.edit_plugin` passes `editable_source_plugins=False`, `dict_dialog_widget.py:190-193`). Deleting the fitter and creating another under the same key can; deleting a plugin is meant to drop the recorded entries that name it, which closes it once that is built. If it is not, record the fitter's loader and refuse on replay when it differs.
+**Revisit if** a replayed entry can run a fit under a fitter key whose fitter now sits on a different loader than when it was recorded: the replay would then fit a file the original did not. The Edit dialog cannot cause it, because it disables the source-plugin dropdown when editing (`DataPluginController.edit_plugin` passes `editable_source_plugins=False`, read in `DictDialog.init_ui`). Deleting the fitter and creating another under the same key can; deleting a plugin is meant to drop the recorded entries that name it, which closes it once that is built. If it is not, record the fitter's loader and refuse on replay when it differs.
 
 ---
 
@@ -1231,7 +1236,8 @@ which are valid, without fit overlays and names the fitter's loader on the statu
 the whole plot was rejected because the traces are right. A crossed fit is refused before any
 prompt, and so is a fitter whose loader cannot be read. Listing only the fitters built on the
 selected loader would remove the cases at the source, but needs View and controls work and a way
-to plot with no fit; it is queued in `future_fixes.md`, unscheduled.
+to plot with no fit; it is queued in `future_fixes.md` under 3.3 ("Event Analysis's fitter list
+offers fitters built on another loader").
 
 **Revisit if** a writer ever takes the loader from the tab rather than from its fitter's parents.
 Dropping the fit guard as the commit guard was dropped needs an answer to the silent case above.
@@ -1442,8 +1448,8 @@ three dedicated views (fails open - a custom tab's walkthrough has no expected v
 refused); building the tab first and checking after (the bug).
 
 **Evidence.** The five shipped controllers redeclare `view: XView` and `model: XModel`, and the generator writes the
-pattern. The loader dedups only the controller's class name (`main_model.py:269-283`); the generator checks all four
-(`new_plugin.py:1687`). The convention is not enforced for user tabs, so a wrong guess there is possible but narrow, found
+pattern. The loader dedups only the controller's class name (`MainModel.populate_available_plugins`); the generator checks all four
+(`build_tab` in `new_plugin.py`). The convention is not enforced for user tabs, so a wrong guess there is possible but narrow, found
 by reading the code and not run with a user-folder tab: milestones only expect built-in views, a user view reusing a
 built-in view's name would have a legitimate click refused, and a user controller reusing a built-in name loses the
 loader's name collision.
@@ -1648,7 +1654,8 @@ channel cancels it for that run.
 
 **Rejected** (Kyle). An explicit run-boundary API: it keeps the API simple not to add one when
 existing machinery fits the purpose - the tab already creates every channel's generator before
-starting any worker (`EventAnalysisController.py:490-518`), so calling `fit_events` is the
+starting any worker (as `EventAnalysisController.start_fitting` did then; since 2026-10-26 each
+channel starts as its generator is made), so calling `fit_events` is the
 boundary. Running the step on a partial run: the default follows PeakFinder's existing
 behaviour, since it was the only fitter using the hook; its barrier ran the classification only
 when every channel in `event_metadata` had finished, so an aborted run never classified.
@@ -1738,11 +1745,12 @@ for someone to re-discover and get nervous about.
 
 **Decision** (Carolina, 2026-10-09). Both left as-is, not fixed:
 - `MetaDatabaseLoader._id_tuple` raising `ValueError` on a channel list containing only
-  `None` (e.g. `{"exp1": [None]}`) is intentional: `tests/unit/utils/test_meta_database_loader.py:1088-1092`
+  `None` (e.g. `{"exp1": [None]}`) is intentional: `tests/unit/utils/test_meta_database_loader.py`
+  (`test_tuple_builder_raises_on_all_none_channels`, `TestTupleBuilderOnlyNoneBranches`)
   pins it as the expected refusal for a malformed per-experiment value. `None` is only
   meaningful as the whole per-experiment value ("all channels"), never as a list member.
 - `MetadataController.overlay_plot`'s `{None: [None]}` "nothing selected" sentinel
-  (`MetadataController.py:295`) reaches `MetaDatabaseLoader.construct_metadata_query`'s
+  reaches `MetaDatabaseLoader.construct_metadata_query`'s
   `KeyError(f"Could not find experiment ID(s) for: {exp_name}")` guard, but that `KeyError`
   is already caught by `load_metadata_subset`/`_fetch_event_subset`'s own
   `try/except Exception` and reported to the status panel. Reachable, but already a caught,
@@ -1754,7 +1762,7 @@ conflating two different kinds of change in one commit.
 
 **Revisit if** the `{None: [None]}` sentinel's error message ("...for: None") is reported as
 confusing by a user - then it is a small, separate wording fix in `MetadataController.overlay_plot`
-and its `ProteinView` counterparts, not a behavior change.
+and its `ProteinController` counterpart (`_one_subset`), not a behavior change.
 
 ---
 
@@ -1861,8 +1869,8 @@ a fit; a schema cache is the first step then, before any held connection.
 
 ## 2026-10-08 - `get_plot_features` reads the second sublevel on purpose
 
-**Context.** `SQLitePeakDBLoader.get_plot_features` reads `result.iloc[1]` (`:178`) behind a guard
-that rules out only an empty result (`:155`), which the 3.0 queue listed as a defect.
+**Context.** `SQLitePeakDBLoader.get_plot_features` reads `result.iloc[1]` behind a guard
+that rules out only an empty result (`len(result) == 0`), which the 3.0 queue listed as a defect.
 
 **Decision.** Leave it. Row 0 is the padding, so row 1's start time is where the event begins,
 matching `PeakFinder`'s own `start_times[1]`. The fitter rejects any event with three or fewer
@@ -2395,7 +2403,8 @@ recording was spliced into the channel, or the sort crashed on a tied timestamp.
 
 **Decision** (Kyle, 2026-09-25). Anchor each pattern on what follows the base and
 `glob.escape` the base: Chimera on `_HS` (always present) with the date-time left wild,
-since the reader takes its timestamp from the sidecar, not the name; VC100 and TCossaLab on
+since the reader takes its timestamp from its acquisition settings (the sidecar, or the embedded
+header since 2026-11-19), not the name; VC100 and TCossaLab on
 their digit counts, the TCossaLab 12-digit stamp still wild within a set; Legacy Elements
 on the exact file name, because its recordings are always one file. The timestamp sort
 keys on the timestamp alone, so a tie no longer compares memmaps.
@@ -2667,7 +2676,9 @@ need four flags to cover the grammar differences.
 
 **Revisit if** a fifth caller appears that wants an existing grammar rather than a new one,
 or if one of these grammars is deliberately changed - at that point the tokeniser has a
-second reason to exist and the flags stop being hypothetical.
+second reason to exist and the flags stop being hypothetical. *2026-11-19 added a strict grammar
+for a recorded Plot Events (`MetaEventTabController._expand_event_range`); one expander is queued
+in `future_fixes.md` under 3.2.*
 
 ---
 
@@ -3682,9 +3693,8 @@ caller read the previous call's answer off an attribute as this call's - worse t
 conflation being fixed.
 
 **Revisit** when the emit-then-read pattern is gone, since raising on failure is then the better
-contract. *Met: the bus was removed in 2.0.0 and every tab gets a return value from `call()`, but
-the loaders still return `Optional[pd.DataFrame]` (`MetaDatabaseLoader.py:1412`, `:1527`, `:1591`).
-"Raise on a failed query instead of returning None" is queued in `future_fixes.md` for 4.0, since it is a break.*
+contract. *Met: the bus was removed in 2.0.0, and on 2026-11-19 (3.0) the four methods were made
+to raise; see the note above.*
 
 ---
 
@@ -3949,7 +3959,7 @@ break. Re-scan behaviour is left alone.
   calls mixing both wavelets and eight lengths, and 384 calls through two live plugin
   instances' `get_callable_filter()` were **all bit-identical to the serial reference**.
 
-`force_serial_channel_operations()` returns `False` here anyway, and the filter ran
+`force_serial_channel_operations()` is never consulted for a filter (2026-11-18), and the filter ran
 unlocked from the project's start until 2026-08-18 with no reported corruption.
 
 **Rejected: a private copy of the library per instance.** `LoadLibrary` refcounts by path,

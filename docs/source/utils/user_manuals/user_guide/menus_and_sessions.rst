@@ -20,7 +20,11 @@ Session Options Overview
   the analysis tabs. A file that is not a saved session - a plot configuration, for instance,
   which the message names - or one saved by a later version in a format this one cannot read
   is refused with a message saying why, and the current workspace is left as it was.
-  **Load Session** never rewrites the file you picked.
+  **Load Session** never rewrites the file you picked. A session saved by a later 3.x release
+  opens: what this release does not know is named on the message panel rather than refused -
+  an analysis tab it does not have, a value a recorded step no longer takes - and a plugin
+  setting it does not know is shown greyed out in that plugin's settings dialog and kept as
+  it was.
 
 - **Save Session**
   Stores the current state — the readers, filters, finders, fitters, loaders and writers with

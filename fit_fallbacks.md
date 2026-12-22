@@ -282,8 +282,8 @@ peak-filtering section of the report is still populated.
   same for any base, and base 10 was chosen because a reader can convert a decade in their
   head. Everything the fit returns is in log units: the split and the per-peak confidences
   stay there, and the report converts the threshold and both centres back with `10**value`,
-  giving each in three forms — the fitted decade, the ratio to the run's unfolded level,
-  and, when a representative unfolded level is available (see `_run_unfolded_level`: the
+  giving each in three forms — the fitted decade, the ratio to the channel's unfolded level,
+  and, when a representative unfolded level is available (see `_channel_unfolded_level`: the
   folding fit's own lower centre, or failing that the median per-event `unfolded_level`),
   the equivalent current in pA. A standard deviation converts differently, because in log
   space it is a multiplicative spread with no ratio of its own: it is reported as the total
@@ -327,7 +327,7 @@ in for it (table below).
 
 Both cuts are **arbitrary**, which is why the rule is written out in full in the results, on the
 plot legend, in the plot title ("single population - fallback threshold") and as a warning the
-run's report collects. The folding ratio sits halfway between unfolded (1×) and the expected
+channel's report collects. The folding ratio sits halfway between unfolded (1×) and the expected
 folded depth (2×); the σ term keeps it clear of a wide population's own tail.
 
 ## The one classifier with input-level fallbacks

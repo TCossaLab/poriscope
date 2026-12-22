@@ -20,7 +20,7 @@
    explains each one.
 4. **Adding a plugin or an analysis tab?** Generate it rather than writing it by hand:
    `python scripts/new_plugin.py --list` shows the plugin families and the `AnalysisTab`
-   keyword. The [plugins manual](https://tcossalab.github.io/poriscope/) covers the rest.
+   keyword. The [plugins manual](https://tcossalab.github.io/poriscope/utils/user_manuals/plugins_manual/plugin_manual_index.html) covers the rest.
 5. **Add one line to `changelog.md`** under the in-progress release's header for any code
    change, and call a breaking change out as breaking.
 6. **Reviewers** are requested automatically from `.github/CODEOWNERS`. It routes a pull

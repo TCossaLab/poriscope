@@ -82,6 +82,11 @@ strictly:
   :ref:`recorded_actions_read_no_widgets`.
 - If you change a file Poriscope saves, or the plugin that reads it:
   :ref:`saved_file_formats`.
+- If you change the version: ``tests/unit/scripts/test_version_consistency.py`` fails unless
+  ``poriscope/constants.py`` and ``CITATION.cff`` agree, as the release workflow requires.
+- If you add or move a base class or a documented module:
+  ``tests/unit/scripts/test_autodoc_coverage.py`` holds which pages the generators write (see
+  :ref:`docs_render_check`).
 
 .. warning::
 
@@ -249,12 +254,17 @@ What CI Runs
   or a suite slower than its size (:ref:`test_durations`). A second job builds the wheel
   and sdist, checks them with ``twine check --strict``, and imports the installed wheel,
   wavelet library included, outside the checkout.
-- **Pull requests**: one workflow for pull requests from inside the repository, and a
-  restricted, read-only one for forks (strict hooks and the full suite, no auto-fix).
+- **Pull requests**: from inside the repository into ``main`` or ``release/*``, auto-fix, the
+  strict hooks and the full suite on Linux, Python 3.12.0 (a pull request into ``develop`` is
+  covered by CI (Branches) on its push); from a fork into ``main`` or ``develop``, a
+  restricted, read-only workflow with the strict hooks and the full suite, no auto-fix.
 - **Docs Render Check**: see :ref:`docs_render_check`.
-- **Release**, only when a ``v*`` tag is pushed: re-runs the suite on the tagged commit,
-  checks the distributions with twine, and publishes to PyPI and GitHub only if that
-  passes.
+- **Release**, only when a ``v*`` tag is pushed: validates ``CITATION.cff``, checks that the
+  tag and the version in ``poriscope/constants.py`` and ``CITATION.cff`` agree
+  (``scripts/check_version_consistency.py``), re-runs the suite on the tagged commit, checks
+  the distributions with twine, and publishes to PyPI and GitHub only if all of that passes.
+- **Build and Deploy Docs**, on every push to ``main``: builds the docs as the Docs Render
+  Check does and publishes them to GitHub Pages.
 
 Every action is pinned to a commit SHA, and Dependabot opens weekly pull requests against
 ``develop`` to move those pins and the exact pins in ``requirements.txt``. Each range in
@@ -396,8 +406,8 @@ exclusions, and ``mypy.ini`` enforces that:
 - ``python_version = 3.12`` — fixes the language and standard-library level mypy checks
   against. Without it mypy assumes whatever interpreter happens to run it, so a
   contributor on a newer Python could see a different verdict from CI. Only
-  ``MAJOR.MINOR`` is valid here; the patch-level floor is ``requires-python`` in
-  ``pyproject.toml``, which is a separate concern.
+  ``MAJOR.MINOR`` is valid here, and it states the same floor as ``requires-python`` in
+  ``pyproject.toml`` (``>=3.12``).
 
 .. note::
 
@@ -981,8 +991,9 @@ are built from, the app shell's own views and controllers, or the shared bases u
 3. **No Controller reads a View private.** ``self.view._x`` reaches past the View's
    interface into its internals.
 4. **No app-shell module imports from a plugin package.** ``poriscope/views/`` importing
-   ``poriscope.plugins.analysistabs.utils.walkthrough`` is a layering inversion: the shell
-   depending on a plugin.
+   ``poriscope.plugins.analysistabs.utils.walkthrough`` was the layering inversion this rule
+   was written for - the shell depending on a plugin - until the walkthrough widgets moved to
+   ``poriscope/views/widgets/``.
 5. **No analysis-tab module reaches a data plugin except through** ``call()``.
    ``MetaModel.call`` is the whole plugin-facing API a tab gets, and a Controller slot uses
    ``self.model.call(...)``;
@@ -1214,8 +1225,8 @@ worker at a time. ``tests/conftest.py`` chooses the number of workers from your 
 one per logical core, but no more than your free memory holds at about 2 GB each. Set
 ``PYTEST_XDIST_AUTO_NUM_WORKERS`` to choose the number yourself.
 
-For per-marker counts and mean durations, run ``pytest --marker-stats``, serially: under
-``-n`` the main process collects no tests, so it has nothing to report.
+For per-marker counts and mean durations, add ``--marker-stats``; it reports with or without
+``-n``.
 
 ☐ **5. Check that the documentation still renders.**
 

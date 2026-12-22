@@ -56,6 +56,14 @@ correct.
 - Caching logic for efficiency
 - Signal definitions to connect with your controller
 - Helper functions like ``handle_kill_all``, ``_setup_canvas``, and ``_commit_cache``
+- ``noise_shade(value, good, decent)``, the green, orange or red shade every tab gives a
+  PSD's 1 Hz noise
+
+.. note::
+
+   ``MetaView.lock`` was removed in 3.0. A tab's progress bars are only touched on the GUI
+   thread - a worker's progress reaches the View over a queued connection - so it guarded
+   nothing; delete any ``with self.lock:`` around progress-bar code.
 
 **What does not belong in a View**
 

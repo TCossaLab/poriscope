@@ -10,7 +10,8 @@ Base Data Plugin
 Thread safety
 -------------
 
-These two are the whole of the thread-safety contract every data plugin inherits. See
+These two are the whole of the thread-safety contract every data plugin inherits, except a
+filter, which is never run one channel at a time and must be thread-safe itself. See
 :ref:`serial_channel_operations` for when to override the first and what the second does with
 the answer.
 
