@@ -282,6 +282,8 @@
 
 * **Fixed PeakFinder sometimes skipping its classification** when two channels finished fitting at the same time; each channel now classifies itself as its own fitting ends
 
+* **Fixed PeakFinder reporting a channel's earlier fit after the channel was fitted again**: the peak filtering counts in its report, and any classification the new fit declined, were left from the fit before; each fit now starts from nothing
+
 * **Fixed a channel's progress bar disappearing while PeakFinder was still classifying it**, and its results being writable before then; a channel is ready to write once its own fitting and post-processing are done, whatever the other channels are doing
 
 * PeakFinder and Basic_PeakFinder now give durations, and Basic_PeakFinder its time settings, in `us` like every other plugin; a database written before keeps `μs`

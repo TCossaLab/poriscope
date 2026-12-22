@@ -892,16 +892,18 @@ class PeakFinder(MetaEventFitter):
     @override
     def _pre_process_events(self, channel: int) -> None:
         """
-        Nothing to prepare per channel.
+        Drop what an earlier fit of this channel left for the report.
 
-        The classifiers need no arming: every result they write is keyed by
-        channel, and :py:meth:`reset_channel` drops a channel's before it is
-        fitted again.
+        ``fit_events`` clears the base class's stores itself and calls
+        :py:meth:`reset_channel` only on an abort, so a channel fitted a second
+        time would otherwise keep the first fit's classification: the peak
+        breakdown is tallied once and kept, and a classifier that declines
+        writes nothing over what is there.
 
         :param channel: the channel to preprocess
         :type channel: int
         """
-        pass
+        self._drop_classification(channel)
 
     @log(logger=logger)
     @override
@@ -913,6 +915,15 @@ class PeakFinder(MetaEventFitter):
         :type channel: int
         """
         super().reset_channel(channel)
+        self._drop_classification(channel)
+
+    def _drop_classification(self, channel: int) -> None:
+        """
+        Forget one channel's classification results, statistics and warnings.
+
+        :param channel: the channel identifier
+        :type channel: int
+        """
         self._classification_results.pop(channel, None)
         self._peak_statistics.pop(channel, None)
         self._peak_prominence_classification_results.pop(channel, None)

@@ -4074,6 +4074,41 @@ def test_progress_stays_short_of_complete_until_the_classification_has_run(tmp_p
     assert max(progress[:-1]) < 1.0
 
 
+def test_a_channel_fitted_again_is_reported_from_its_latest_fit(tmp_path):
+    # The report's peak breakdown is tallied once per channel and kept. Fitting the
+    # channel again on the same fitter, here after its Event Type is edited, must not
+    # leave the breakdown describing the fit before it.
+    database = generate_events_database(
+        tmp_path / "events.sqlite3",
+        channel_id=EVENTS_CHANNEL,
+        num_events=EVENTS_COUNT,
+        samplerate=EVENTS_SAMPLERATE_HZ,
+        baseline_mean_pA=BASELINE_PA,
+        baseline_std_pA=NOISE_STD_PA,
+        event_amplitude_pA=EVENT_AMPLITUDE_PA,
+        sublevel_dip_pA=PEAKFINDER_DIP_PA,
+        sublevel_dip_width_samples=PEAKFINDER_DIP_WIDTH_SAMPLES,
+    )
+    loader = build_event_loader(str(database.db_path))
+    try:
+        fitter = build_event_fitter(PeakFinder, loader)
+        reports = []
+        for event_type in ("Unspecified", "Barcode"):
+            settings = fitter.get_empty_settings(standalone=True)
+            settings["MetaEventLoader"]["Value"] = loader
+            settings["Event Type"]["Value"] = event_type
+            fitter.apply_settings(settings)
+            for _progress in fitter.fit_events(EVENTS_CHANNEL):
+                pass
+            reports.append(fitter.report_status(EVENTS_CHANNEL))
+    finally:
+        loader.close_resources()
+
+    assert f"Type 0 (Unprocessed): {EVENTS_COUNT} peaks" in reports[0]
+    assert f"Type 1 (Carrier Level): {EVENTS_COUNT} peaks" in reports[1]
+    assert "Type 0 (Unprocessed)" not in reports[1]
+
+
 # ---------------------------------------------------------------------------
 # Channels are classified independently
 # ---------------------------------------------------------------------------
