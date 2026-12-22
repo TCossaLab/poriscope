@@ -136,7 +136,9 @@ from a channel's events waits only for that channel. The other steps keep their 
 the replay ends the panel and the tab's history read as they did when the actions were saved.
 Metadata's **Load Plot Configuration** replays the same way. While a tab replays, its messages
 are held back and shown together when it ends, so they do not mix with other tabs' messages. A
-Find or Fit counts as replayed only if its run finishes with results.
+Find or Fit counts as replayed only if its run finishes with results. A step whose filter could
+not be loaded - one the session's load reported as not restored, say - is not replayed without
+it: it fails, and the message panel names the filter.
 
 If a step fails, a dialog names it and asks the question below at once, while the runs already
 going carry on; nothing new starts until you answer, and each later failure asks again. It is

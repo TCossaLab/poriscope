@@ -390,6 +390,8 @@
 
 #### Raw Data and Event Analysis:
 
+* A replayed trace, PSD, Find, Plot Events or Fit whose recorded filter could not be loaded is not run without it: the step fails, the status panel names the filter, and the replay asks whether to go back or keep what it did
+
 * A Find or Fit that was cancelled, failed, or found no events or no good fits is not saved in the tab's history, and neither is the earlier run on that channel it cleared; the status panel says so
 
 #### Raw Data:

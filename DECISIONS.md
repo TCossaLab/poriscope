@@ -21,6 +21,34 @@ date and place it.
 
 ---
 
+## 2026-12-22 - A replayed step is not run without its recorded filter; a live click still is
+
+**Context.** `MetaEventTabController._resolve_callable_filter` treats a filter that cannot be fetched as a
+warning and goes ahead unfiltered, which is what a live click has done since before 2.0. The recorded Raw
+Data and Event Analysis actions use it too, so in the release manual pass a session whose `BesselFilter` was
+refused at load replayed its trace and its Find unfiltered and counted both as done; the only trace was a
+WARNING in the log file. A session moved to a machine where the filter's plugin is not installed, or where
+`WaveletFilter` cannot load its binary, reaches the same state without any hand editing.
+
+**Decision** (Kyle, 2026-12-22). Inside a replay the helper says on the status panel that the filter could
+not be loaded and raises `ValueError`, the refusal its six callers already handle for a sample-rate
+mismatch: the recorded action returns `False`, so the step fails and the replay asks its question
+(2026-11-05). Outside a replay nothing changes.
+
+**Evidence.** `tests/integration/flows/test_replay_missing_filter_no_gui.py`, red first: a replayed
+`update_trace` was drawn and a replayed `find_events` was launched with a filter key naming no plugin.
+
+**Rejected.** Dropping, at load, the recorded entries that name a plugin that did not restore, as a delete
+does (`MetaController.rewrite_plugin_entries`): the session would replay as if those steps had never been
+recorded, and a reader or finder that did not restore already fails its step and is asked about. Refusing
+a live click too: with a filter selected in the panel the fetch fails only if the plugin itself misbehaves,
+and the unfiltered fallback there is long-standing behaviour nobody has asked to change.
+
+**Revisit if** a filter becomes optional to a recorded step, or the load is to refuse a replay up front
+for every step naming an unrestored plugin.
+
+---
+
 ## 2026-11-20 - A Protein event too short to resolve two populations gets no fit; no BIC gate
 
 **Context.** The Protein tab's least-squares histogram fit treats every sample as independent, but

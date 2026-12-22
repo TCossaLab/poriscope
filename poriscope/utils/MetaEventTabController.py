@@ -34,6 +34,7 @@ from PySide6.QtCore import Slot
 from poriscope.utils.LogDecorator import log
 from poriscope.utils.MetaController import MetaController
 from poriscope.utils.MetaEventTabView import MetaEventTabView
+from poriscope.utils.ReplayGuard import is_replaying
 
 #: How far a filter's declared sample rate may sit from the data's before the filter is
 #: refused. A hand-typed 3333333 Hz against a header's 3333333.2008785727 Hz is a cutoff
@@ -133,7 +134,10 @@ class MetaEventTabController(MetaController):
         Fetch a filter's callable, or proceed without one.
 
         A filter that cannot be fetched is a warning rather than a failure, because the
-        work is still worth doing unfiltered - which is what both Views did.
+        work is still worth doing unfiltered - which is what both Views did. A replay is
+        the exception: it has to reproduce what was recorded, and unfiltered it would
+        not, so there the status panel names the filter and the ``ValueError`` makes the
+        caller abandon the step.
 
         Shared rather than copied: RawData's event-plot and event-finding paths and
         EventAnalysis's fitting path all need it, and two identical bodies in the
@@ -154,6 +158,7 @@ class MetaEventTabController(MetaController):
         :type samplerate_of: Optional[Callable[[], float]]
         :return: the callable, or None if none was asked for or it could not be fetched
         :rtype: Optional[Callable]
+        :raises ValueError: during a replay, if the filter could not be fetched
         """
         if not data_filter:
             return None
@@ -161,7 +166,15 @@ class MetaEventTabController(MetaController):
             resolved: Callable = self.model.call(
                 "MetaFilter", data_filter, "get_callable_filter"
             )
-        except Exception:
+        except Exception as e:
+            if is_replaying():
+                message = (
+                    f"Filter {data_filter} could not be loaded, so this step was not "
+                    "replayed without it"
+                )
+                self.logger.error(message)
+                self.add_text_to_display.emit(message, self.__class__.__name__)
+                raise ValueError(message) from e
             self.logger.warning(
                 f"Unable to load filter {data_filter}, proceeding without a filter"
             )
