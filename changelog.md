@@ -1,4 +1,4 @@
-## Poriscope 3.0.0: in progress
+## Poriscope 3.0.0: 2027-01-04
 
 ### Breaking Changes:
 

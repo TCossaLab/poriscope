@@ -26,5 +26,5 @@
 
 from datetime import datetime
 
-__VERSION__ = "2.0.2"
-VERSION_DATE = datetime.strptime("2026-10-13", "%Y-%m-%d")
+__VERSION__ = "3.0.0"
+VERSION_DATE = datetime.strptime("2027-01-04", "%Y-%m-%d")
