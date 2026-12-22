@@ -333,11 +333,26 @@ Easier after 3.1 has moved the scope onto the Models.
   interrupt"; ERROR must keep interrupting by default, or third-party plugins' errors go quiet. **M,
   ruling**
 - **Routine states still logged at `WARNING`**: 105 `logger.warning(` + 4 `logger.exception(` calls
-  under `poriscope/`. None interrupts anyone, so this is a log-signal problem. Families: per-event
-  "skipping"/"proceeding without" notes from worker generators (`EventAnalysisController.py:224`,
-  `ProteinModel.py:835`, `MetaEventTabController.py:165`, `RawDataModel.py:108`); user guidance that
-  belongs on the panel ("select only one", `RawDataView.py:668`, `MetaSubsetTabView.py:1378`; "No
-  column names received", `ClusteringController.py:445`, `MetadataController.py:1978`).
+  under `poriscope/` (2026-12-22). None interrupts anyone, so this is a log-signal problem. Families:
+  per-event "skipping"/"proceeding without" notes from worker generators
+  (`EventAnalysisController.py:226`, `ProteinModel.py:835`, `MetaEventTabController.py:179`,
+  `RawDataModel.py:109`); and "No column names received" (`ClusteringController.py:445`,
+  `MetadataController.py:1999`). The clicks that only logged were given a panel line in 3.0
+  (`DECISIONS.md` 2026-12-22); what that sweep left is the next four entries.
+- **Update PSD leaves a channel out without a word.** `RawDataModel.calculate_psd` warns and skips a
+  channel with too few samples (under 10 with Points per Average 0) or a failed estimate; if every
+  channel is skipped the figure is blank. Say which channel and why on the panel. Rare. **S**
+- **A sample rate that cannot be read plots in sample numbers, unexplained.**
+  `RawDataController._load_and_filter` and `_event_samplerate`, `EventAnalysisController._loader_samplerate`
+  and `_fitter_samplerate` warn and fall back to 1, so the axis is labelled in time and holds indices,
+  and a filter is then applied unchecked. Only when a plugin's `get_samplerate` raises. **S**
+- **A loader with no columns leaves the previous database's columns in the axis lists.**
+  `MetadataController.request_column_names` and `ClusteringController.update_column_names` warn "No
+  column names received" and return. Whether `SQLiteDBLoader` can answer with none, rather than
+  raise, was not checked. **S**
+- **Actions that succeed say nothing.** Save Session, Save Plot Configuration, Settings > Clear
+  Cache (which also asks for no confirmation) and the two Settings folder changes; the Settings page
+  never shows which folders are set. **S-M, ruling** (which get a line, and what Settings shows)
   `DataPluginController._report`/`_report_and_restore` (`:565`, `:515`), which emit to the panel
   *and* log, are the model. Deliberately staying at `ERROR`: the plugin-import failure
   (`main_model.py:266`) and the missing `id` column (`SQLiteDBLoader.py:660`). **M**
@@ -358,7 +373,8 @@ Easier after 3.1 has moved the scope onto the Models.
   `Overlay` (`walkthrough.py:205`) sets `WA_TransparentForMouseEvents` (`:217`), so only the
   page-switch refusal and the icon guards in `MainView` stop an out-of-sequence click. Mask
   everything except the target. The Plugins dropdown is a separate `QMenu` popup the overlay
-  cannot reach, so it needs its own handling. **M**
+  cannot reach, so it needs its own handling. Until then a click `MainView._refuse_page_switch`
+  refuses is logged at INFO and says nothing on screen. **M**
 
 ## 3.4 - plugin contract and contributor gate
 

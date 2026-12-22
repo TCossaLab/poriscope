@@ -66,7 +66,7 @@ The **Advanced Settings** section provides power users and developers with the f
   Click this red button to empty the application log file. Past diagnostic output cannot be recovered.
 
 - **Reset Settings**:  
-  Restores the data server location, user plugin folder and logging level to their defaults. Configured plugins and saved sessions are not affected, and a changed plugin folder takes effect at the next start.
+  Restores the data server location, user plugin folder and logging level to their defaults. Configured plugins and saved sessions are not affected, and the plugin menus follow the default plugin folder at once.
 
 About Tab
 ---------

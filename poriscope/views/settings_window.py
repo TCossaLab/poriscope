@@ -734,8 +734,7 @@ class SettingsWindow(QWidget):
             "Restore the data server location, user plugin folder and logging "
             "level to their defaults?\n\n"
             "Configured plugins and saved sessions are not affected.\n\n"
-            "A changed plugin folder takes effect when you next start "
-            "Poriscope.",
+            "The plugin menus follow the default plugin folder at once.",
             QMessageBox.Ok | QMessageBox.Cancel,
         )
         if reply == QMessageBox.Ok:

@@ -15,7 +15,7 @@ replaced with a fixed path so the export either side of it is real.
 """
 
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import numpy as np
 import pandas as pd
@@ -159,8 +159,14 @@ def test_exporting_without_plotting_writes_nothing(
         protein_tab.tab_view, "get_save_filename", return_value=str(destination)
     )
 
+    said: List[str] = []
+    protein_tab.tab_controller.add_text_to_display.connect(
+        lambda text, source: said.append(text)
+    )
+
     protein_tab.tab_view.handle_parameter_change(
         "proteincontrols", "export_plot_data", ({},)
     )
 
     assert not destination.exists()
+    assert any("no plot data to export" in line for line in said), said

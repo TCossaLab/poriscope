@@ -217,6 +217,8 @@ class EventAnalysisController(MetaEventTabController):
         hlabels: List[Optional[List[str]]] = []
         plabels: List[Optional[List[str]]] = []
         num_events = 0
+        # Events of a fitted channel the fitter holds no fit for: it rejected them.
+        unfitted: List[int] = []
 
         for event in events:
             payload = self._load_one_event(loader, channel, event, callable_filter)
@@ -248,6 +250,8 @@ class EventAnalysisController(MetaEventTabController):
             if fit is not None:
                 event_data.append(fit)
                 labels.append(f"Event {event} Fit")
+            else:
+                unfitted.append(event)
 
             supplied = self._load_one_feature_set(eventfitter, channel, event)
             if supplied is not None:
@@ -260,6 +264,14 @@ class EventAnalysisController(MetaEventTabController):
                     plabels[-1],
                 ) = supplied
 
+        if unfitted:
+            self.add_text_to_display.emit(
+                f"{eventfitter} holds no fit for event"
+                f"{'s' if len(unfitted) > 1 else ''} "
+                f"{', '.join(str(event) for event in unfitted)} in channel {channel}, "
+                "so no fit is drawn there",
+                self.__class__.__name__,
+            )
         self.view.set_event_plot_data(
             event_data,
             self.model.time_bases(event_data, samplerate, scale=1e6),
@@ -698,6 +710,11 @@ class EventAnalysisController(MetaEventTabController):
         :return: None
         :rtype: None
         """
+        if not channels:
+            self.add_text_to_display.emit(
+                "No channel is ticked, so nothing was written", self.__class__.__name__
+            )
+            return
         for channel in channels:
             try:
                 generator = self.model.call(

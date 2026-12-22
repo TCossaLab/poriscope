@@ -880,6 +880,18 @@ class ProteinView(MetaSubsetTabView):
             self._shift_range_and_update_plot(parameters, direction="right")
 
         elif action_name == "update_plot":
+            try:
+                pore_diameter = float(parameters["pore_diameter"])
+                pore_length = float(parameters["pore_length"])
+                n_values = int(parameters.get("n_values") or 100)
+            except ValueError:
+                # Neither field has a validator, and a decimal comma is an easy slip.
+                self.add_text_to_display.emit(
+                    "DIAMETER and LENGTH must be numbers in nm, written with a decimal "
+                    "point, and N a single whole number",
+                    self.__class__.__name__,
+                )
+                return
             self._set_display_mode("distribution")
             loader = parameters["db_loader"]
             scope = self.selected_experiment_and_channels_by_loader.get(loader)
@@ -894,9 +906,9 @@ class ProteinView(MetaSubsetTabView):
                 copy.deepcopy(scope) if scope else {},
                 parameters.get("bins"),
                 bool(parameters.get("sizes", False)),
-                float(parameters["pore_diameter"]),
-                float(parameters["pore_length"]),
-                int(parameters.get("n_values") or 100),
+                pore_diameter,
+                pore_length,
+                n_values,
             )
 
         elif action_name == "add_filter":

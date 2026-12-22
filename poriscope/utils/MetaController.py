@@ -281,16 +281,30 @@ class MetaController(QObject, metaclass=QObjectABCMeta):
         Export the currently cached plot data to a CSV file.
 
         Attempts to retrieve cached plot data from the model, prompts the user for a filename,
-        and saves the data as a CSV if available. If no data is cached, logs a warning.
+        and saves the data as a CSV if available. If no data is cached, the status panel says
+        so: the click is answered where it was made, and a log line alone is not seen.
         """
         df = self.model.format_cache_data()
         if df is None:
-            self.logger.warning("No cached data, plot something and try again")
+            self.logger.info("Export Plot Data pressed with nothing plotted")
+            self.add_text_to_display.emit(
+                "Nothing is plotted yet, so there is no plot data to export",
+                self.__class__.__name__,
+            )
             return
         file_name = self.view.get_save_filename()
         if file_name:
             df = df.fillna("")
-            df.to_csv(file_name, index=False)
+            try:
+                df.to_csv(file_name, index=False)
+            except OSError as e:
+                # A CSV still open in a spreadsheet is the usual cause on Windows.
+                self.logger.error(f"Unable to export plot data to {file_name}: {e!r}")
+                self.add_text_to_display.emit(
+                    f"Could not write {file_name}: {e}. Close it in other programs "
+                    "or choose another name",
+                    self.__class__.__name__,
+                )
 
     # ------------------------------------------------------- the data plugins
     # The instances arrive from MainController on every plugin lifecycle event and are
@@ -852,6 +866,16 @@ class MetaController(QObject, metaclass=QObjectABCMeta):
         """
         self.last_panel_text = text
 
+    def panel_moved_on(self) -> None:
+        """
+        Forget the last line this tab sent: someone else has written to the status panel.
+
+        The panel is shared with the other tabs and the shell, so a tab that leaves out a
+        repeat of its own last line has to know when that line is no longer the one
+        directly above. ``MainController`` says so here.
+        """
+        self.last_panel_text = ""
+
     @log(logger=logger)
     @Slot(str, str)
     def relay_add_text_to_display(self, text: str, source: str) -> None:
@@ -1043,6 +1067,9 @@ class MetaController(QObject, metaclass=QObjectABCMeta):
             try:
                 self.tab_action_history.popitem()
             except KeyError:
+                self.add_text_to_display.emit(
+                    "Nothing to undo", self.__class__.__name__
+                )
                 return
             # The reset an undone action started its figure with goes too, and is kept
             # here: with no reset left to replay from, it clears the figure first.

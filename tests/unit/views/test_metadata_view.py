@@ -24,7 +24,6 @@ the real MetadataModel where the counting matters.
 from __future__ import annotations
 
 import ast
-import logging
 import sys
 from pathlib import Path
 from typing import Any, List, Optional
@@ -2425,30 +2424,20 @@ def test_show_add_filter_dialog_returns_when_no_loader(
 # ----------------------------- Show Filter Info Dialog Tests ------------------------------
 
 
-def test_show_filter_info_dialog_warns_when_no_selection(
-    view: MetadataView, mocker: MockerFixture, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("ticked", [[], ["Filter1", "Filter2"]])
+def test_show_filter_info_dialog_says_to_tick_exactly_one_filter(
+    view: MetadataView, mocker: MockerFixture, ticked: List[str]
 ) -> None:
-    """Verify warning when no filter is selected."""
+    """With none or several filters ticked the pencil answers on the status panel."""
     mock_combobox = mocker.Mock()
-    mock_combobox.getSelectedItems.return_value = []
+    mock_combobox.getSelectedItems.return_value = ticked
+    view.show_edit_filter_dialog = mocker.Mock()
 
-    with caplog.at_level(logging.WARNING):
-        view._show_filter_info_dialog(mock_combobox, {"db_loader": "test"})
+    view._show_filter_info_dialog(mock_combobox, {"db_loader": "test"})
 
-    assert "Please select exactly one filter to edit" in caplog.text
-
-
-def test_show_filter_info_dialog_warns_when_multiple_selected(
-    view: MetadataView, mocker: MockerFixture, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Verify warning when multiple filters are selected."""
-    mock_combobox = mocker.Mock()
-    mock_combobox.getSelectedItems.return_value = ["Filter1", "Filter2"]
-
-    with caplog.at_level(logging.WARNING):
-        view._show_filter_info_dialog(mock_combobox, {"db_loader": "test"})
-
-    assert "Please select exactly one filter to edit" in caplog.text
+    said = [call.args[0] for call in view.add_text_to_display.emit.call_args_list]
+    assert any("exactly one filter" in line for line in said), said
+    view.show_edit_filter_dialog.assert_not_called()
 
 
 def test_show_filter_info_dialog_calls_edit_dialog(

@@ -21,6 +21,36 @@ date and place it.
 
 ---
 
+## 2026-12-22 - A click the app cannot act on is answered on the status panel; four stay silent
+
+**Context.** In the release manual pass, Export Plot Data with nothing plotted did nothing on screen:
+the code logged a warning and returned, and a line below `ERROR` reaches only the console and the log
+file. Tracing every control (about 170, by reading, in three slices) found 27 clicks answered the same
+way or not at all. All but one behaved the same in 2.0.2.
+
+**Decision** (Kyle, 2026-12-22). A click the app cannot or need not act on says so on the status panel,
+where the click was made; a log level is not an answer. Eighteen were fixed before the cut, each with a
+test that reads the panel, most by one line at the exit. Three are more than a line. A subset tab left
+out a repeat of its own last line even after another tab or the shell had written below it:
+`MainView.text_displayed` now tells `MainController`, which calls `MetaController.panel_moved_on` on
+every tab but the one writing. Asking the Analysis menu for a tab that is already open goes to it; the
+switch is in the menu's own handler (`MainView.on_load_analysis_tab_button_click`), not in
+`MainController.instantiate_analysis_tab`, which a session load also calls. A live click whose filter
+cannot be loaded still goes ahead unfiltered, and now says so (the replay case is the entry below).
+
+**Left silent, deliberately.** Plot Events with a fitter selected on a channel not fitted yet: plotting
+before fitting is normal, and a line every time would bury the panel. RAW ticked with no filter: the
+trace shown already is the raw one. Load Filter with a file holding `{}`: Save Filter never writes one.
+A Help link with no browser registered: not seen on the lab's machines.
+
+**Queued** in `future_fixes.md`: a PSD channel left out, the sample-rate fallbacks, a loader with no
+columns, clicks refused during a walkthrough, and actions that succeed without a word.
+
+**Revisit if** the panel gains severity marking or filtering (`future_fixes.md`, "A short status-panel
+message can be lost under a long SQL echo"): the lines added here are plain text like every other.
+
+---
+
 ## 2026-12-22 - A replayed step is not run without its recorded filter; a live click still is
 
 **Context.** `MetaEventTabController._resolve_callable_filter` treats a filter that cannot be fetched as a

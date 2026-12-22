@@ -910,6 +910,11 @@ class MainModel(QObject):
             self.logger.warning(
                 f"Unable to persist updated config file {config_file_path}: {e}"
             )
+            self.add_text_to_display.emit(
+                f"Could not save settings to {config_file_path}: {e}. The change "
+                "lasts until Poriscope closes",
+                self.__class__.__name__,
+            )
 
     @log(logger=logger)
     def get_data_server_location(self) -> str:

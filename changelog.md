@@ -202,6 +202,8 @@
 
 ### Analysis Tabs:
 
+* `MainView.text_displayed` and `MetaController.panel_moved_on` are new: the shell tells each tab when another tab or the shell has written to the status panel, so a tab leaves out a repeat only directly under its own line
+
 * `MetaModel.power_spectral_density` and `MetaModel.fit_power_law` are new, a Welch PSD and a power-law fit any tab can use; Raw Data's Update PSD now uses the first, with the same result
 
 * `ProteinModel.reachable_fractions` gives a fit's prolate and oblate reachable fractions, the sampler's geometry limits are the class constants `MIN_VOLUME`, `MAX_PROLATE_SHAPE`, `MIN_OBLATE_SHAPE` and `MIN_RELATIVE_STD`, and `drop_fit_columns` drops only the columns the table lists
@@ -247,6 +249,16 @@
 ### User-Facing Behaviour:
 
 #### General:
+
+* Export Plot Data now says when nothing is plotted, and says why when the file cannot be written, for example a CSV still open in a spreadsheet; it used to do nothing in both cases
+
+* **Analysis > New Analysis Tab** on a tab that is already open now shows that tab; it used to move the sidebar highlight and leave the page where it was
+
+* **Analysis > Abort Analysis** with no analysis tab open now says there is nothing to abort
+
+* A settings change that cannot be saved to `config.json` is now said on the status panel, with how long it lasts
+
+* The Reset Settings prompt no longer says a changed plugin folder waits for the next start: the plugin menus follow the default folder at once
 
 * Poriscope installs on Python 3.12.0 through 3.14; the floor was 3.12.10, which no dependency required, and the dependency ranges now start at the versions CI tests
 
@@ -390,17 +402,33 @@
 
 #### Raw Data and Event Analysis:
 
+* A filter that cannot be loaded is now named on the status panel when a Find, Fit or plot goes ahead without it
+
 * A replayed trace, PSD, Find, Plot Events or Fit whose recorded filter could not be loaded is not run without it: the step fails, the status panel names the filter, and the replay asks whether to go back or keep what it did
 
 * A Find or Fit that was cancelled, failed, or found no events or no good fits is not saved in the tab's history, and neither is the earlier run on that channel it cleared; the status panel says so
 
 #### Raw Data:
 
+* Plot Events with more than one channel ticked now says to tick a single channel; it used to do nothing
+
+* The left trace arrow now says when the window cannot move left past 0 s
+
+* The Timer button with no event finder now says to add one first
+
+* Commit Events with no channel ticked now says that nothing was committed
+
+* Get baseline stats now says which channel's baseline fit failed and why, where it used to draw no band without a word
+
 * **Raw Data's Update PSD has PSD Options:** the points per average and overlap of its segments, and a 1/f fit over a frequency range whose 1 Hz value is shown in the legend and on the status panel, with each channel shaded green, orange or red by Good and Decent noise thresholds
 
 * **The Raw Data tab's baseline readout now uses the event finders' baseline fit**, so it no longer reads high in sigma or lands on an occupied level when the trace spends over half the window there
 
 #### Event Analysis:
+
+* Commit Events with no channel ticked now says that nothing was written
+
+* Plot Events on a fitted channel now names the events the fitter holds no fit for
 
 * Fixed the Event Analysis DB-WRITER delete button's tooltip, which read 'Add eventwriter'
 
@@ -411,6 +439,8 @@
 * **Fit Events in the Event Analysis tab now refuses to run when the selected event fitter belongs to a different event loader than the one selected**, and the status panel says which loader to use; it used to fit the fitter's own loader's events without saying so, or fail with an error that did not name the selection
 
 #### Metadata and Protein:
+
+* The filter pencil with more than one filter ticked now says to tick exactly one
 
 * **A database query that fails is reported with the database's reason**, such as `no such column: nope` or `integer overflow`, in the Metadata, Protein and Clustering tabs, instead of "No data matches", "No data available" or "see the log", and one that fails while a plot is reading its events is said on the tab's status panel as well as in the error dialog; a Metadata overlay stops at a dataset that cannot be loaded instead of skipping it, as it already did for every other failure to load one
 
@@ -444,7 +474,7 @@
 
 * Undo and a saved plot configuration redraw a plot whose `event_id` question you answered without asking it again
 
-* In the Metadata and Protein tabs, a status-panel line that would only repeat the line directly above it (a warning, a refusal, the echoed query, whichever part of the tab says it) is now left out; once another line is between, it is shown again, and the missing-`event_id` message says which plots need it
+* In the Metadata and Protein tabs, a status-panel line that would only repeat the line directly above it (a warning, a refusal, the echoed query, whichever part of the tab says it) is now left out; once another line is between, from this tab or from anywhere else in the app, it is shown again, and the missing-`event_id` message says which plots need it
 
 * The status panel now shows a filter's text when it is added or updated (`Filter 'x' updated to 'x': <query>`), and Plot Events and the event arrows print the query they ran, as Update Plot does
 
@@ -453,6 +483,10 @@
 * The Metadata and Protein event navigation (Plot Events, the arrows) now reports a failure to read a subset's events on the status panel only, instead of also raising an error dialog
 
 #### Metadata:
+
+* Update Plot now says when a dataset is already on the plot, where it used to do nothing
+
+* Undo with nothing to undo now says so
 
 * Metadata's **Reset** clears the tab's history of plots, so Save Plot Configuration and the saved session keep only what followed it; **Undo** straight after brings it all back, and the status panel says which
 
@@ -483,6 +517,8 @@
 * **Export Subset - CSV now takes a raw SQL filter:** it writes the events the query names in each selected channel, and refuses a filter that does not use `:experiment_id` and `:channel_id`, saying how to fix it
 
 #### Protein:
+
+* Update Plot with a DIAMETER, LENGTH or N that is not a plain number, such as one with a decimal comma, now says so; it used to do nothing
 
 * The Protein tab's event navigation arrows now say on the status panel when no experiment or channel is in scope, as the Metadata tab's do
 

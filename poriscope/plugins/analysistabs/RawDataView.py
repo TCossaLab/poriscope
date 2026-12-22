@@ -612,6 +612,13 @@ class RawDataView(MetaEventTabView):
         :type parameters: Dict[str, Any]
         """
         finder = parameters["eventfinder"]
+        if not finder or finder == "No Eventfinder":
+            self.add_text_to_display.emit(
+                "Add or select an event finder first: the Timer sets the time ranges "
+                "it searches",
+                self.__class__.__name__,
+            )
+            return
         if finder != "No Eventfinder":
             if finder not in self.analysis_time_limits:
                 # A finder with no channels is left unregistered, so it has no limits to set.
@@ -665,8 +672,10 @@ class RawDataView(MetaEventTabView):
             self.logger.error(f"Parameter extraction failed: {repr(e)}")
             return
         if len(channels) > 1:
-            self.logger.warning(
-                "Unable to plot events from multiple channels, select only one"
+            self.add_text_to_display.emit(
+                "Plot Events shows one channel at a time: tick a single channel and "
+                "press Plot Events again",
+                self.__class__.__name__,
             )
             return
 
@@ -819,6 +828,12 @@ class RawDataView(MetaEventTabView):
             self.logger.error(f"Parameter extraction failed: {repr(e)}")
             return
 
+        if isinstance(channels, list) and not channels:
+            self.add_text_to_display.emit(
+                "No channel is ticked, so nothing was committed",
+                self.__class__.__name__,
+            )
+            return
         if writer is not None and channels is not None:
             # Ask what the output already holds before committing anything; the prompt
             # comes back through set_commit_statuses.
@@ -1103,7 +1118,9 @@ class RawDataView(MetaEventTabView):
 
         # Prevent negative start
         if new_start < 0:
-            self.logger.warning("Ranges must be positive")
+            self.add_text_to_display.emit(
+                "Cannot move the trace window left past 0 s", self.__class__.__name__
+            )
             new_start = start
             new_length = length
         else:

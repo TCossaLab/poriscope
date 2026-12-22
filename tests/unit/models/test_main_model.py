@@ -470,6 +470,23 @@ def test_replace_class_names_with_classes_all_paths(main_model):
     assert data["Group"]["Inner"]["Type"] is float
 
 
+def test_a_setting_that_cannot_be_saved_is_said_on_the_panel(main_model):
+    """
+    A config file that cannot be written loses the change at the next launch, so say so.
+    """
+    said = []
+    main_model.add_text_to_display.connect(lambda text, source: said.append(text))
+
+    with patch("builtins.open", side_effect=PermissionError(13, "Permission denied")):
+        main_model.update_app_config("Log Level", 30)
+
+    assert main_model.app_config["Log Level"] == 30
+    assert any(
+        "Could not save settings" in line and "Permission denied" in line
+        for line in said
+    ), said
+
+
 def test_update_app_config(main_model):
     """
     Test updating the application configuration.

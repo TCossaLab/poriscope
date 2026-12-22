@@ -178,6 +178,10 @@ class MetaEventTabController(MetaController):
             self.logger.warning(
                 f"Unable to load filter {data_filter}, proceeding without a filter"
             )
+            self.add_text_to_display.emit(
+                f"Filter {data_filter} could not be loaded; continuing without a filter",
+                self.__class__.__name__,
+            )
             return None
         if samplerate_of is not None:
             self._verify_filter_samplerate(data_filter, samplerate_of)

@@ -1358,13 +1358,11 @@ class TestWriteEvents:
 
         controller.model.run_generators.assert_called_once_with("my_writer")
 
-    def test_no_channels_writes_nothing_but_still_runs(
+    def test_no_channels_writes_nothing_and_says_so(
         self, controller: EventAnalysisController
     ) -> None:
         """
-        The old test asserted no write emit for an empty list; this is the same property.
-
-        ``run_generators`` is still called unconditionally, as the View did.
+        With no channel ticked nothing is asked of the writer, and the panel says why.
 
         :param controller: Controller under test.
         """
@@ -1373,7 +1371,9 @@ class TestWriteEvents:
         controller.write_events("w1", [])
 
         assert self.asked(controller, "write_events") == []
-        controller.model.run_generators.assert_called_once_with("w1")
+        controller.model.run_generators.assert_not_called()
+        message = controller.add_text_to_display.emit.call_args.args[0]
+        assert "No channel is ticked" in message
 
     def test_a_channel_that_cannot_be_written_is_skipped_not_fatal(
         self, controller: EventAnalysisController

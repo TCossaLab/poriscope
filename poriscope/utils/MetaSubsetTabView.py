@@ -1375,7 +1375,11 @@ class MetaSubsetTabView(MetaView):
         loader = parameters["db_loader"]
         selected = comboBox.getSelectedItems()
         if len(selected) != 1:
-            self.logger.warning("Please select exactly one filter to edit.")
+            self.add_text_to_display.emit(
+                "Tick exactly one filter to edit it, or use the pencil on its row in "
+                "the list",
+                self.__class__.__name__,
+            )
             return
 
         self.show_edit_filter_dialog(selected[0], loader)

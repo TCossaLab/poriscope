@@ -170,13 +170,13 @@ def test_export_plot_data_saves_csv_when_data_and_filename_present(
     mock_df.to_csv.assert_called_once_with("output.csv", index=False)
 
 
-def test_export_plot_data_returns_early_when_no_cached_data(
+def test_export_plot_data_says_so_when_nothing_is_plotted(
     controller: MetaController,
     mock_model: MagicMock,
     mock_view: MagicMock,
 ) -> None:
     """
-    Return early and log a warning when no cached data is available.
+    With no cached data the click is answered on the status panel, and no file is asked for.
 
     :param controller: Controller under test.
     :param mock_model: Mocked meta model.
@@ -186,8 +186,52 @@ def test_export_plot_data_returns_early_when_no_cached_data(
 
     controller.export_plot_data()
 
-    controller.logger.warning.assert_called_once()  # type: ignore[attr-defined]
+    controller.add_text_to_display.emit.assert_called_once()  # type: ignore[attr-defined]
+    text, source = controller.add_text_to_display.emit.call_args.args  # type: ignore[attr-defined]
+    assert "no plot data to export" in text
+    assert source == controller.__class__.__name__
     mock_view.get_save_filename.assert_not_called()
+
+
+def test_export_plot_data_says_why_a_file_could_not_be_written(
+    controller: MetaController,
+    mock_view: MagicMock,
+    mock_model: MagicMock,
+    mocker: MockerFixture,
+) -> None:
+    """
+    A file open in another program cannot be written; the click is answered, not dropped.
+
+    :param controller: Controller under test.
+    :param mock_view: Mocked meta view.
+    :param mock_model: Mocked meta model.
+    :param mocker: Pytest-mock fixture.
+    """
+    mock_df = mocker.Mock()
+    mock_df.fillna.return_value = mock_df
+    mock_df.to_csv.side_effect = PermissionError(13, "Permission denied")
+    mock_model.format_cache_data.return_value = mock_df
+    mock_view.get_save_filename.return_value = "open_in_excel.csv"
+
+    controller.export_plot_data()
+
+    controller.add_text_to_display.emit.assert_called_once()  # type: ignore[attr-defined]
+    text, _source = controller.add_text_to_display.emit.call_args.args  # type: ignore[attr-defined]
+    assert "Could not write open_in_excel.csv" in text
+    assert "Permission denied" in text
+
+
+def test_undo_with_nothing_to_undo_says_so(controller: MetaController) -> None:
+    """
+    Undo is always enabled, so with an empty history the click needs an answer.
+
+    :param controller: Controller under test.
+    """
+    controller.update_tab_actions(undo=True)
+
+    controller.add_text_to_display.emit.assert_called_once_with(  # type: ignore[attr-defined]
+        "Nothing to undo", controller.__class__.__name__
+    )
 
 
 def test_export_plot_data_does_not_save_when_no_filename(

@@ -934,6 +934,11 @@ class RawDataController(MetaEventTabController):
                 self.logger.warning(
                     f"Unable to compute baseline stats for channel {channel}: {e}"
                 )
+                self.add_text_to_display.emit(
+                    f"No baseline band for channel {channel}: the baseline fit "
+                    f"failed ({e})",
+                    self.__class__.__name__,
+                )
                 stats.append(None)
         self.view.update_plot(data, time_bases, channels, start, stats)
 

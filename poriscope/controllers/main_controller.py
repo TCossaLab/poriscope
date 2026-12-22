@@ -61,6 +61,8 @@ class MainController(QObject):
         self.analysis_tabs: Dict[str, Any] = (
             {}
         )  # a dict keyed by subclass of controllers for analysis tabs, with the instance of that tab
+        # The tab whose line show_tab_text is putting on the status panel right now.
+        self._tab_writing: Optional[MetaController] = None
 
         # data plugin managers
         self.data_plugins: Dict[str, List[str]] = (
@@ -127,6 +129,7 @@ class MainController(QObject):
 
         # main component connections
         self.main_view.instantiate_analysis_tab.connect(self.instantiate_analysis_tab)
+        self.main_view.text_displayed.connect(self._panel_moved_on)
         self.main_view.save_session.connect(self.save_session)
         self.main_view.load_session.connect(self.load_session)
         self.main_view.get_shared_data_server.connect(self.send_curent_data_server)
@@ -163,6 +166,9 @@ class MainController(QObject):
         """
         if not self.analysis_tabs:
             self.logger.info("Abort requested with no analysis tabs instantiated.")
+            self.main_view.add_text_to_display(
+                "Nothing to abort: no analysis tab is open", self.__class__.__name__
+            )
             return
         for key, val in self.analysis_tabs.items():
             if val:
@@ -838,8 +844,24 @@ class MainController(QObject):
         tab = self.sender()
         if not isinstance(tab, MetaController):
             return
-        for line, line_source in tab.panel_text_to_show(text, source):
-            self.main_view.add_text_to_display(line, line_source)
+        self._tab_writing = tab
+        try:
+            for line, line_source in tab.panel_text_to_show(text, source):
+                self.main_view.add_text_to_display(line, line_source)
+        finally:
+            self._tab_writing = None
+
+    @Slot()
+    def _panel_moved_on(self) -> None:
+        """
+        Tell every tab but the one writing that the status panel has a new last line.
+
+        A subset tab leaves out a repeat of its own last line; once another tab or the
+        shell has written below it, that repeat has to be shown again.
+        """
+        for tab in self.analysis_tabs.values():
+            if tab is not None and tab is not self._tab_writing:
+                tab.panel_moved_on()
 
     @log(logger=logger)
     @Slot(str)

@@ -506,6 +506,7 @@ class MetadataController(MetaSubsetTabController):
         channel_id = int(channel) if channel is not None else None
         key = (loader, exp, channel_id, sql_filter, subset_name)
         if key in self.model.overlay.datasets:
+            self._say_once(f"{label} is already on the plot, so nothing was added")
             return False
 
         # The selection tree reports channels as display strings.

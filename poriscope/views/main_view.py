@@ -95,6 +95,8 @@ class MainView(QMainWindow, WalkthroughMixin):
     instantiate_plugin = Signal(str, str)
     instantiate_analysis_tab = Signal(str)
     help_window_closed = Signal()
+    #: A line has just been added to the status panel, whoever sent it.
+    text_displayed = Signal()
     save_session = Signal(str)
     load_session = Signal(object)
     update_logging_level = Signal(int)
@@ -238,6 +240,7 @@ class MainView(QMainWindow, WalkthroughMixin):
             )  # Move cursor to the end of the text
             self.text_display_widget.setTextCursor(cursor)  # Set the cursor position
             self.text_display_widget.ensureCursorVisible()  # Ensure the cursor is visible (scroll down)
+            self.text_displayed.emit()
 
     @log(logger=logger)
     def clear_display(self) -> None:
@@ -790,8 +793,13 @@ class MainView(QMainWindow, WalkthroughMixin):
         if not allowed:
             self._refuse_page_switch(reason)
             return
+        already_open = target_page in self.pages
         self.instantiate_analysis_tab.emit(subclass)
         self.sync_sidebar_highlight(page_name)
+        if already_open:
+            # A new tab's page is shown as it is added; an open one has to be gone to,
+            # or the highlight moves and the page stays where it was.
+            self.switch_to_page(target_page)
 
     # Page management
     @log(logger=logger)
