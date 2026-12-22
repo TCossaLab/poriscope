@@ -9,11 +9,13 @@ filter, and the replay asks its question. These tests build a real Raw Data tab 
 reader and a finder and no filter, and replay entries that name one.
 """
 
+import logging
 from pathlib import Path
 from typing import Any, Dict, Iterator, List
 
 import pytest
 
+from poriscope.utils.QtHandler import QtHandler
 from tests.integration.flows._triad import Triad, build_rawdata_tab, named
 
 READER = "reader"
@@ -37,6 +39,17 @@ def rawdata(
     triad.said = said  # type: ignore[attr-defined]
     yield triad
     triad.close()
+
+
+@pytest.fixture
+def error_handler() -> Iterator[QtHandler]:
+    """The handler the app installs: it hands a replay the errors its steps log."""
+    handler = QtHandler()
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    yield handler
+    root.removeHandler(handler)
 
 
 def _replay(triad: Triad, qtbot: Any, mocker: Any, entry: Dict[str, Any]) -> Any:
@@ -107,3 +120,44 @@ def test_a_live_trace_still_goes_ahead_when_its_filter_cannot_be_loaded(
     )
 
     assert drawn is True
+
+
+@pytest.mark.timeout(120)
+def test_two_tabs_replaying_together_each_report_only_their_own_step(
+    rawdata: Triad, error_handler: QtHandler, qtbot: Any, mocker: Any
+) -> None:
+    """A step's error is its own replay's: the other tab's question does not repeat it."""
+    channel = rawdata.channel  # type: ignore[attr-defined]
+    shell = rawdata.controller
+    shell.instantiate_analysis_tab("EventAnalysisController")
+    finding = rawdata.tab_controller
+    fitting = shell.analysis_tabs["EventAnalysisController"]
+    asked = [
+        mocker.patch.object(tab.view, "ask_after_replay_failure", return_value="keep")
+        for tab in (finding, fitting)
+    ]
+
+    assert finding.start_replay(
+        [_entry(rawdata, "find_events", FINDER, channel, [(0.0, 0.5)], GONE, {})]
+    )
+    assert fitting.start_replay(
+        [
+            {
+                "action": "fit_events",
+                "args": [],
+                "kwargs": {
+                    "eventfitter": "a fitter",
+                    "channel": channel,
+                    "data_filter": GONE,
+                },
+            }
+        ]
+    )
+    qtbot.waitUntil(
+        lambda: not (finding.is_replaying() or fitting.is_replaying()), timeout=30000
+    )
+
+    for ask in asked:
+        ask.assert_called_once()
+        reported = ask.call_args.args[5].splitlines()
+        assert len(reported) == 1 and GONE in reported[0], reported

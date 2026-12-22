@@ -599,7 +599,7 @@ class ReplaySequence:
         self._written[position] = (declaration.name, tuple(args), kwargs)
         before = {id(entry) for entry in self._controller.tab_action_history.values()}
         try:
-            with replaying():
+            with replaying(self):
                 # The panel shows what the step ran with, so a restored tab shows the values
                 # that produced its result and the next click starts from them.
                 self._controller.view.write_back(declaration.name, tuple(args), kwargs)

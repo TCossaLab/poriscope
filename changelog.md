@@ -362,7 +362,7 @@
 
 * Abort Analysis and a tab's **❌ ALL** button also stop that tab's replay
 
-* A replay opens no error dialogs of its own: an error a replayed step logs, its finder's or fitter's included, goes to the log file and into the Go back / Keep question, which says what the step reported
+* A replay opens no error dialogs of its own: an error a replayed step logs, its finder's or fitter's included, goes to the log file and into the Go back / Keep question, which says what the step reported; with several tabs replaying, each tab's question holds its own steps' errors, and a run's worker thread's go to every tab replaying
 
 * **Fixed cancelling Save Session showing an error dialog**; a cancelled dialog now saves nothing
 

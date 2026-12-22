@@ -888,6 +888,10 @@ replay runs - its runs' worker threads included - goes to the log file and into 
 reported".* *Extended 2026-11-12: a step that is not a `result` but starts background runs, Conditioning's plot, fails
 when, once those runs have ended, the tab's `MetaController.background_step_failure` names a reason.* *Extended
 2026-11-17: the question is asked as soon as an entry fails, with the runs already going left to go on.*
+*Extended 2026-12-22 (Kyle): an error a step logs on the window's thread is kept for that step's own replay alone
+(`replaying(collector)`, read by `ReplayGuard.hold_back_error`); before, every tab replaying took it, so with two
+tabs stopped by the same missing filter the second question showed the line twice. A worker thread's error still
+goes to every replay running, since nothing says whose run it came from.*
 
 **Rejected.** Any `False` as a failure: a recorded overlay that drew nothing would fail every replay (`overlay_plot` is
 recorded either way). Making the overlay `skip_on_false`: changes live recording.

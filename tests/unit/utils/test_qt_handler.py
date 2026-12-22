@@ -277,6 +277,41 @@ class TestWhileReplaying:
         handler.emitter.emit_message.emit.assert_not_called()
         assert collector.taken == ["the column is gone"]
 
+    def test_an_error_in_a_replayed_step_goes_to_that_step_s_replay_alone(
+        self, handler: QtHandler
+    ) -> None:
+        """With two tabs replaying, each question says what its own step reported."""
+        handler.emitter = MagicMock()
+        stepping, other = _Collector(), _Collector()
+        collect_errors(stepping)
+        collect_errors(other)
+        try:
+            with replaying(stepping):
+                handler.emit(make_record(logging.ERROR, "the filter is gone"))
+        finally:
+            stop_collecting_errors(stepping)
+            stop_collecting_errors(other)
+
+        assert stepping.taken == ["the filter is gone"]
+        assert other.taken == []
+
+    def test_an_error_from_a_worker_goes_to_every_replay_running(
+        self, handler: QtHandler, mocker
+    ) -> None:
+        """A worker's record carries no step, so no one replay can be told to own it."""
+        mocker.patch.object(handler, "_show_dialog")
+        one, another = _Collector(), _Collector()
+        collect_errors(one)
+        collect_errors(another)
+        try:
+            handler.show_message_box(make_record(logging.ERROR, "channel 5 is invalid"))
+        finally:
+            stop_collecting_errors(one)
+            stop_collecting_errors(another)
+
+        assert one.taken == ["channel 5 is invalid"]
+        assert another.taken == ["channel 5 is invalid"]
+
     def test_an_error_from_a_worker_while_a_replay_runs_opens_no_dialog(
         self, handler: QtHandler, mocker
     ) -> None:

@@ -45,25 +45,11 @@ It cannot see a direct ``.text()`` or ``.currentText()`` call on a widget; the s
 import contextlib
 import contextvars
 import weakref
-from typing import Any, Iterator, Protocol
-
-_replaying: contextvars.ContextVar[int] = contextvars.ContextVar(
-    "poriscope_replaying", default=0
-)
+from typing import Any, Iterator, Optional, Protocol
 
 
 class ReplayWidgetReadError(RuntimeError):
     """A recorded action read a widget while it was being replayed."""
-
-
-@contextlib.contextmanager
-def replaying() -> Iterator[None]:
-    """Mark the code inside the ``with`` block as replaying a saved action; nests."""
-    token = _replaying.set(_replaying.get() + 1)
-    try:
-        yield
-    finally:
-        _replaying.reset(token)
 
 
 # Something that may take an error a dialog would show: a running replay.
@@ -78,6 +64,35 @@ class ErrorCollector(Protocol):
         :rtype: bool
         """
         ...
+
+
+_replaying: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "poriscope_replaying", default=0
+)
+
+#: The replay whose step is running in this context, if it said so.
+_stepping: contextvars.ContextVar[Optional[ErrorCollector]] = contextvars.ContextVar(
+    "poriscope_replay_stepping", default=None
+)
+
+
+@contextlib.contextmanager
+def replaying(collector: Optional[ErrorCollector] = None) -> Iterator[None]:
+    """
+    Mark the code inside the ``with`` block as replaying a saved action; nests.
+
+    :param collector: the replay whose step this is, so that an error the step logs is
+        kept for that replay's question alone; None leaves it to every collecting replay
+    :type collector: Optional[ErrorCollector]
+    """
+    token = _replaying.set(_replaying.get() + 1)
+    stepping = _stepping.set(collector) if collector is not None else None
+    try:
+        yield
+    finally:
+        if stepping is not None:
+            _stepping.reset(stepping)
+        _replaying.reset(token)
 
 
 #: The replays that collect errors while they run, held weakly so a replay that is gone
@@ -110,18 +125,23 @@ def stop_collecting_errors(collector: ErrorCollector) -> None:
 
 def hold_back_error(text: str) -> bool:
     """
-    Hand an error to every replay still collecting instead of a dialog, if any takes it.
+    Hand an error to the replays still collecting instead of a dialog, if any takes it.
 
-    An error logged by a worker thread cannot be told apart by replay, so each collecting
-    replay gets it. A collector decides for itself whether it still collects, so one that
-    was never told to stop holds nothing back once it no longer runs. Call it on the
-    window's thread.
+    An error a replayed step logs goes to that step's own replay alone, when the step said
+    whose it is (:py:func:`replaying`): with two tabs replaying, each question then says
+    what its own step reported. An error logged by a worker thread cannot be told apart by
+    replay, so each collecting replay gets it. A collector decides for itself whether it
+    still collects, so one that was never told to stop holds nothing back once it no longer
+    runs. Call it on the window's thread.
 
     :param text: the error's text
     :type text: str
     :return: True if a replay took it, so no dialog should show it
     :rtype: bool
     """
+    stepping = _stepping.get()
+    if stepping is not None:
+        return stepping.take_error(text)
     taken = [collector.take_error(text) for collector in list(_error_collectors)]
     return any(taken)
 
