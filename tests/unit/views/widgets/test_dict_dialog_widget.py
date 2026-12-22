@@ -551,5 +551,63 @@ class NumericInputTests(DictDialogTestCase):
         self.assertEqual(self.type_into(dlg, "Count", "500"), "5")
 
 
+# ===========================================================================
+# 6. A setting that may be left empty
+# ===========================================================================
+class TestAnOptionalSetting(DictDialogTestCase):
+    """
+    A setting carrying ``"Optional": True`` may be left empty.
+
+    A session saved by a later release can hold one this version does not know, with no
+    value. Loading it is accepted, so editing the plugin must not then demand a value for
+    it, or none of the plugin's other settings could be changed without inventing one.
+    """
+
+    def settings(self, **limit):
+        """One optional number with no value beside one ordinary number."""
+        optional = {"Type": float, "Value": None, "Optional": True}
+        optional.update(limit)
+        return params(Limit=optional, Size={"Type": float, "Value": 1.0})
+
+    def test_an_optional_number_left_empty_does_not_hold_ok_back(self):
+        dlg = self.build(self.settings())
+
+        dlg.entrywidgets["Size"].setText("2.5")
+
+        self.assertTrue(dlg.ok_button.isEnabled())
+
+    def test_ok_leaves_an_empty_optional_number_empty(self):
+        dlg = self.build(self.settings())
+
+        dlg.on_ok()
+
+        result, _ = dlg.get_result()
+        self.assertIsNone(result["Limit"]["Value"])
+        self.assertEqual(result["Size"]["Value"], 1.0)
+
+    def test_an_optional_number_that_is_filled_in_is_read_as_a_number(self):
+        dlg = self.build(self.settings())
+        dlg.entrywidgets["Limit"].setText("3.5")
+
+        dlg.on_ok()
+
+        result, _ = dlg.get_result()
+        self.assertEqual(result["Limit"]["Value"], 3.5)
+
+    def test_an_optional_number_out_of_its_range_still_holds_ok_back(self):
+        dlg = self.build(self.settings(Min=0.0, Max=10.0))
+
+        dlg.entrywidgets["Limit"].setText("50")
+
+        self.assertFalse(dlg.ok_button.isEnabled())
+
+    def test_a_number_that_is_not_optional_still_has_to_be_filled_in(self):
+        dlg = self.build(params(Size={"Type": float, "Value": 1.0}))
+
+        dlg.entrywidgets["Size"].setText("")
+
+        self.assertFalse(dlg.ok_button.isEnabled())
+
+
 if __name__ == "__main__":
     unittest.main()

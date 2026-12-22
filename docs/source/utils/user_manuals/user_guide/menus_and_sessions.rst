@@ -22,9 +22,9 @@ Session Options Overview
   is refused with a message saying why, and the current workspace is left as it was.
   **Load Session** never rewrites the file you picked. A session saved by a later 3.x release
   opens: what this release does not know is named on the message panel rather than refused -
-  an analysis tab it does not have, a value a recorded step no longer takes - and a plugin
-  setting it does not know is shown greyed out in that plugin's settings dialog and kept as
-  it was.
+  an analysis tab it does not have, a value a recorded step no longer takes. A plugin setting
+  of a kind it cannot edit is shown greyed out in that plugin's settings dialog and kept as it
+  was, and one the later release marked optional may be left empty there.
 
 - **Save Session**
   Stores the current state — the readers, filters, finders, fitters, loaders and writers with

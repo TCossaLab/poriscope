@@ -196,7 +196,7 @@
 
 * A filter must be thread-safe, and `MetaFilter` now says so: its redundant copy of `force_serial_channel_operations`, which nothing consulted for a filter, is gone (the method is still inherited), and `new_plugin.py` no longer offers or generates that override for a filter
 
-* A setting carrying `"Optional": True` may hold no value (`Value: None`) when settings are applied, so a session from a later 3.x release that adds one loads; the settings-schema check does not accept the key yet, so no plugin declares one
+* A setting carrying `"Optional": True` may hold no value (`Value: None`) when settings are applied, so a session from a later 3.x release that adds one loads, and the settings dialog lets it stay empty; the settings-schema check does not accept the key yet, so no plugin declares one
 
 * `MetaController.values_an_action_takes` splits a recorded entry's named values into those its action takes and the rest
 

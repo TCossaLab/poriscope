@@ -115,6 +115,9 @@ class DictDialog(QDialog):
         self.unitwidgets: Dict[str, Any] = {}
         # Settings shown but not editable here, which OK must leave as they came.
         self._read_only: Set[str] = set()
+        # Numbers carrying "Optional": True, which may be left empty. A session saved
+        # by a later release can hold one this version does not know, with no value.
+        self._optional: Set[str] = set()
         self.ok_button = QPushButton("OK", self)
         self.ok_button.setEnabled(False)  # Initially disable the OK button
         cancel_button = QPushButton("Cancel", self)
@@ -202,6 +205,8 @@ class DictDialog(QDialog):
                     self.entrywidgets[key].textChanged.connect(self.check_validity)
                     if val.get("Value") is not None:
                         self.entrywidgets[key].setText(str(val.get("Value")))
+                    if val.get("Optional") is True:
+                        self._optional.add(key)
                 elif val.get("Type") is str:
                     self.entrywidgets[key] = QLineEdit()
                     if val.get("Value") is not None:
@@ -355,8 +360,10 @@ class DictDialog(QDialog):
 
     def check_validity(self) -> None:
         all_valid = True
-        for widget in self.entrywidgets.values():
+        for key, widget in self.entrywidgets.items():
             if isinstance(widget, NumericLineEdit):
+                if key in self._optional and widget.text() == "":
+                    continue
                 if not widget.isValid():
                     all_valid = False
                     break
@@ -377,6 +384,9 @@ class DictDialog(QDialog):
     def on_ok(self) -> None:
         for key in self.params:
             if key in self._read_only:
+                continue
+            if key in self._optional and self.entrywidgets[key].text() == "":
+                self.params[key]["Value"] = None
                 continue
             if key not in ["Input File", "Output File", "Folder"]:
                 try:
