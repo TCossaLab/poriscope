@@ -167,3 +167,70 @@ def test_an_experiment_lookup_that_fails_is_not_a_missing_experiment(
     assert drawn is False
     assert any("Could not look up experiment exp_a" in line for line in said), said
     assert not any("has no experiment named" in line for line in said), said
+
+
+@pytest.fixture
+def protein_tab(qapp: Any, tmp_path: Path, sample_metadata_db: str) -> Triad:
+    """A Protein tab with a real loader over a copy of the synthetic database."""
+    triad = build_triad("ProteinController", tmp_path)
+    loader = SQLiteDBLoader()
+    settings = loader.get_empty_settings(standalone=True)
+    settings["Input File"]["Value"] = sample_metadata_db
+    loader.apply_settings(settings)
+    triad.register(loader, "MetaDatabaseLoader", LOADER)
+    triad.said = listen(triad)  # type: ignore[attr-defined]
+    yield triad
+    triad.close()
+
+
+@pytest.mark.parametrize(
+    "plot_type", ["Filtered All Points Histogram", "Filtered Event Overlay"]
+)
+def test_a_metadata_event_data_plot_says_why_its_events_could_not_be_read(
+    metadata_tab: Triad, plot_type: str
+) -> None:
+    """The events are read as the plot is built, after the load was reported as begun."""
+    drawn = metadata_tab.tab_controller.overlay_plot(
+        loader=LOADER,
+        plot_type=plot_type,
+        axes=[None, None, None],
+        logs=[False, False, False],
+        bins=[20],
+        sizes=False,
+        filters={"broken": OVERFLOWS},
+        scope={"exp_a": ["0"]},
+    )
+
+    said = metadata_tab.said  # type: ignore[attr-defined]
+    assert drawn is False
+    assert any(
+        "Could not load this event subset" in line and "integer overflow" in line
+        for line in said
+    ), said
+    assert not metadata_tab.tab_controller.model.overlay.datasets
+
+
+@pytest.mark.parametrize(
+    "update", ["update_individual_distribution", "update_ensemble_distribution"]
+)
+def test_a_protein_update_plot_says_why_its_events_could_not_be_read(
+    protein_tab: Triad, update: str
+) -> None:
+    """Both modes read the subset's events after the query was built and accepted."""
+    drawn = getattr(protein_tab.tab_controller, update)(
+        loader=LOADER,
+        filters={"broken": OVERFLOWS},
+        scope={"exp_a": ["0"]},
+        bins=None,
+        sizes=False,
+        pore_diameter=10.0,
+        pore_length=30.0,
+        n_values=100,
+    )
+
+    said = protein_tab.said  # type: ignore[attr-defined]
+    assert drawn is False
+    assert any(
+        "Could not load this event subset" in line and "integer overflow" in line
+        for line in said
+    ), said

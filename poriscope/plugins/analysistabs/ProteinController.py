@@ -312,6 +312,16 @@ class ProteinController(MetaSubsetTabController):
                 self.__class__.__name__,
             )
             return False
+        except Exception as e:
+            # The events are read as they are binned, so a query that fails while it
+            # runs raises here, in the loader's own exception type. The loader has
+            # logged it at ERROR, so the tab only says it on the panel.
+            self.logger.warning(f"Failed to read the event subset: {e!r}")
+            self.add_text_to_display.emit(
+                f"Could not load this event subset from {loader}: {e}",
+                self.__class__.__name__,
+            )
+            return False
         if plot_data is None:
             self.add_text_to_display.emit(
                 "No usable events in the selected subset, so there is nothing to plot",
@@ -841,8 +851,20 @@ class ProteinController(MetaSubsetTabController):
         if fetched is None:
             return False
         query, generator = fetched
+        try:
+            events = list(generator)
+        except Exception as e:
+            # The events are read here, so a query that fails while it runs raises
+            # here, in the loader's own exception type. The loader has logged it at
+            # ERROR, so the tab only says it on the panel.
+            self.logger.warning(f"Failed to read the event subset: {e!r}")
+            self.add_text_to_display.emit(
+                f"Could not load this event subset from {loader}: {e}",
+                self.__class__.__name__,
+            )
+            return False
         fitted = self._fit_individual_events(
-            list(generator),
+            events,
             plot_type,
             bins,
             sizes,

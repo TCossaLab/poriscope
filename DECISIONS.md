@@ -95,6 +95,13 @@ and a file that is not a database read as "No data available" and as "has no exp
 message; that would be a named exception on the base. The eleven other loader getters that answer
 `None` for both "failed" and "nothing there" are queued for 4.0.
 
+*Amended 2026-12-22.* A `load_event_data` generator raises as it is read, after the call that made it
+has returned, so the four sites that read one catch there: Protein's two Update Plot modes and
+Metadata's all-points histogram and event overlay. They catch `Exception`, since a tab cannot name
+the loader's error type, and log at WARNING: `SQLiteDBLoader._load_event_data` has already logged
+the failure at ERROR, which is what raises the dialog, so the tab adds only its status-panel line.
+Before this the error escaped the slot and the panel said nothing.
+
 ---
 
 ## 2026-11-19 - One Chimera VC400 reader, and a session's old class names are mapped where it is read

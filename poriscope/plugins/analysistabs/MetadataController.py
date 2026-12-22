@@ -1639,6 +1639,16 @@ class MetadataController(MetaSubsetTabController):
                 self.__class__.__name__,
             )
             return False
+        except Exception as e:
+            # The events are read as they are binned, so a query that fails while it
+            # runs raises here, in the loader's own exception type. The loader has
+            # logged it at ERROR, so the tab only says it on the panel.
+            self.logger.warning(f"Failed to read the event subset: {e!r}")
+            self.add_text_to_display.emit(
+                f"Could not load this event subset from {loader}: {e}",
+                self.__class__.__name__,
+            )
+            return False
 
         self._echo_applied_query(query, "events")
         labels = self.model.accumulate_overlay_values(
@@ -1689,6 +1699,16 @@ class MetadataController(MetaSubsetTabController):
             self.logger.error(f"Unable to build the event overlay: {e!r}")
             self.add_text_to_display.emit(
                 f"Unable to build the event overlay: {e}",
+                self.__class__.__name__,
+            )
+            return False
+        except Exception as e:
+            # The events are read as the traces are built, so a query that fails while
+            # it runs raises here, in the loader's own exception type. The loader has
+            # logged it at ERROR, so the tab only says it on the panel.
+            self.logger.warning(f"Failed to read the event subset: {e!r}")
+            self.add_text_to_display.emit(
+                f"Could not load this event subset from {loader}: {e}",
                 self.__class__.__name__,
             )
             return False

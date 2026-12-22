@@ -410,7 +410,7 @@
 
 #### Metadata and Protein:
 
-* **A database query that fails is reported with the database's reason**, such as `no such column: nope` or `integer overflow`, in the Metadata, Protein and Clustering tabs, instead of "No data matches", "No data available" or "see the log"; a Metadata overlay stops at a dataset that cannot be loaded instead of skipping it, as it already did for every other failure to load one
+* **A database query that fails is reported with the database's reason**, such as `no such column: nope` or `integer overflow`, in the Metadata, Protein and Clustering tabs, instead of "No data matches", "No data available" or "see the log", and one that fails while a plot is reading its events is said on the tab's status panel as well as in the error dialog; a Metadata overlay stops at a dataset that cannot be loaded instead of skipping it, as it already did for every other failure to load one
 
 * The Metadata tab's overlays and all-points histograms and the Protein tab's blockage now use every padding sample; a padding could lose up to a few samples at MHz sample rates
 
