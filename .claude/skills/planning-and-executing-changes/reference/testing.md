@@ -110,6 +110,14 @@ passed on white noise. Later another fitter passed every planted band and still 
 whole trailing edge, seen by eye in the application: the bands had fed it boundaries at the 50% points of
 3-sample edges, where the real finder's were 20 samples early and 13 late.
 
+*Also:* a stand-in answers every question alike, so the first new question a change asks of it breaks
+tests that never meant to answer it. Before teaching every stand-in the answer, ask whether the question
+belongs where the data already lives: a check on data a component owns goes where that component reads
+it. Move it only for that reason (N15); if it belongs in the caller, give the stand-ins the real answers.
+*Case:* 2026-11-19, mapping renamed plugin classes in a loaded session: a check that asked the model
+whether a class name was installed broke the controller tests, whose stand-in model said no to every
+name. The check belonged in the model, which already holds the installed classes and reads the session.
+
 ## N6 · A stub standing in for a collaborator hides that the collaborator is untested
 
 When you convert callers to use a new method and stub it in their tests, the new method itself is

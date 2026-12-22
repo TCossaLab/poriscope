@@ -29,10 +29,9 @@ pre-commit run --all-files --hook-stage manual       # auto-fix: black, ruff --f
 pre-commit run --all-files                           # the strict gate pre-commit and CI enforce
 ```
 
-**`pre-commit run mypy --all-files` is the mypy gate, not `mypy poriscope`.** The hook's
-isolated env has no project dependencies, so Qt/numpy/pandas are `Any` to it; the project-venv
-run sees real types and reports hundreds of errors (about a third known noise), which branch CI
-prints as a non-blocking count. Measure with the hook; see `DECISIONS.md` 2026-08-24.
+**`pre-commit run mypy --all-files` is the mypy gate, not `mypy poriscope`**: the hook sees
+Qt/numpy/pandas as `Any`, and the project-venv count branch CI prints is non-blocking
+(`DECISIONS.md` 2026-08-24).
 
 Every function under `poriscope/` carries type hints, with no exclusions; `mypy.ini` enforces
 it. Do not relax any `mypy.ini` setting to get a commit through.
@@ -83,8 +82,6 @@ persistence or a saved file's format, even with no code planned. Regardless:
 - `test_plugin_compliance.py` compares generic annotations by equality: copy a base method's
   signature verbatim into an override, and run the test after touching any `Meta*` base or
   plugin signature.
-- Never pass test paths in a hand-picked order, and never keep a run's only record through
-  `tail`/`grep` - a faulthandler dump names the crashing test at the top.
 
 ## Docs
 
@@ -148,8 +145,8 @@ generalises beyond Poriscope goes into a skill, not this file.
 - Imports go at module level; hoist any function-local import you find. Only a real circular
   import goes in an `if TYPE_CHECKING:` block, with a comment naming the cycle
   (`views/widgets/icon_menu_widget.py`).
-- A user's diagnosis of a bug is a hypothesis: trace the affected logic paths, and if their
-  assumption or instruction would cause problems, explain it and ask before proceeding.
+- If a user's assumption or instruction would cause problems, explain it and ask before
+  proceeding.
 - We are not in a rush; take the time and tokens needed to get it right.
 - Before finishing, check that the generated and hand-written docs reflect the change.
 

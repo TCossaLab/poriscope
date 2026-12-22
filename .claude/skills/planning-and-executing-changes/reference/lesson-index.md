@@ -116,6 +116,7 @@ building-skills) add their own lessons under the same ID scheme; IDs are unique 
 - **V19** A run from a second working copy can import the first one's code
 - **V20** Measure against the commit the branch actually starts from
 - **V21** A deliberate departure from a reference is a decision, not a bug, until planted truth says otherwise
+- **V22** Run the gates that fail on any change of shape before the full suite
 
 ## Finishing (X) - [finishing.md](finishing.md)
 

@@ -648,6 +648,11 @@ Test-suite work is the test developer's by default.
   contributors' commits, and never checked on a fork PR. `black --check` at the strict stage keeps "a
   commit never changes your files" true; it reverses a documented choice, so the QA page changes
   with it. **S, ruling**
+- **`docs/source/_templates/layout.html` is a leftover debug template**: a "TEMPLATE WORKS" banner
+  over the content block, unchanged since the first commit, which the furo theme never renders.
+  Delete it with what only feeds it, `release_date` and `html_context` in `docs/source/conf.py`
+  (`:56`, `:184`), and `templates_path` (`:175`) if the folder is then empty; the `-W` docs build
+  is the check. **S**
 
 ## Unscheduled - a ruling on whether, before a release
 

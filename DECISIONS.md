@@ -30,7 +30,7 @@ the low-pass filter keeps the noise correlated for a median 11 samples (9-14) on
 corrected by each event's padding correlation length, resolved none of the 5,817 events under 150
 samples, where the histogram fit accepts 18. Ruled 2026-11-19 (Ben, Kyle): keep the histogram fit
 for the values; count independent measurements from each event's own padding, since the database
-records no filter cutoff. Write-up: <https://claude.ai/artifact/D7ojrzmfUTXp5Rrq5UD8aJ>.
+records no filter cutoff.
 
 **Decision** (Ben chose A, 2026-11-20; Kyle the threshold). Build A, a length check:
 `ProteinModel.too_short_to_resolve` divides an event's samples by the lag at which the

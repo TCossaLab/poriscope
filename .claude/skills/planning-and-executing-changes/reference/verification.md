@@ -27,10 +27,11 @@ program still work for a person using it?*
 - V19 A run from a second working copy can import the first one's code
 - V20 Measure against the commit the branch actually starts from
 - V21 A deliberate departure from a reference is a decision, not a bug, until planted truth says otherwise
+- V22 Run the gates that fail on any change of shape before the full suite
 
 ## The verification routine
 
-Before every commit:
+Before every commit, after the fast gates that fail on shape (V22):
 
 1. Full suite, no path arguments, no marker filter - run in the background with the full output
    redirected to a file (`scripts/run_logged.py --log <file> -- <test command>`).
@@ -361,3 +362,14 @@ public reference, to cure variance inflation after a transition. A sample-by-sam
 event showed the cost: after a rejected crossing the anchor stayed put, the running variance swallowed the
 rest of the ramp, and two planted steps never registered. Restoring the reference's reset took one
 variant's worst band from 0 of 25 events found to 25 of 25.
+
+## V22 · Run the gates that fail on any change of shape before the full suite
+
+An exact-match ratchet (measurement I3) fails on any function added or removed, whatever the tests
+say, and it runs in seconds; the full suite runs for minutes and reports the ratchet only at its end.
+Run the gates that fail on shape - ratchets, allowlists, lint - first, then the suite: a full run that
+ends on a stale baseline is a run spent twice.
+
+*Case:* 2026-11-18, a session that added and removed methods across several commits started three
+full runs that failed on a duplication ratchet alone, each costing one more full run. Running the
+directory that holds the ratchets' own tests first would have caught each in seconds.
