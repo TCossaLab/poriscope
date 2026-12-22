@@ -29,6 +29,9 @@ pre-commit run --all-files --hook-stage manual       # auto-fix: black, ruff --f
 pre-commit run --all-files                           # the strict gate pre-commit and CI enforce
 ```
 
+`--all-files` sees tracked files only: `git add` a new file before either stage, or CI's lint leg
+commits the fix onto the branch and the local branch falls behind.
+
 **`pre-commit run mypy --all-files` is the mypy gate, not `mypy poriscope`**: the hook sees
 Qt/numpy/pandas as `Any`, and the project-venv count branch CI prints is non-blocking
 (`DECISIONS.md` 2026-08-24).

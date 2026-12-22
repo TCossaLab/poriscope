@@ -229,9 +229,17 @@ addition, or the change waits for 4.0.
   whose channel is the string `"3"` starts a run that ends as `(3, "finder")` while the replay waits
   for `("finder", "3")` (`replay_sequence.py:376-391`); a probe gave up after 150 s (2026-11-18). No
   release should write a changed type, but a damaged or hand-edited session should fail, not hang. **S**
-- **Undo finds a reset by its name, not its figure (2026-11-04).** `MetaController.py:1057`, `:1073`
+- **Undo finds a reset by its name, not its figure (2026-11-04).** `MetaController.py:1084`, `:1100`
   stop at the last `RESET_ACTION` whatever figure it clears; harmless while Metadata, with one figure,
   is the only tab with Undo. Match the declared figure before a tab with two figures gains Undo. **S-M**
+- **Undo leaves the panel showing the step it undid (2026-12-22).** Undo replays what is left through
+  `MetaController.replay` (`MetaController.py:731`, from `update_tab_actions:1033`), which never calls
+  `view.write_back`; only `ReplaySequence._step` does (`DECISIONS.md` 2026-10-17, whose aim was that
+  the panel never disagrees with the plot). After Plot Events, a right arrow and Undo in Metadata the
+  plot shows the first page and the Event ID field the second, and since the arrows step from the
+  field (`MetaSubsetTabView._shift_range_and_update_plot:874`) the next right arrow skips a page.
+  Proposed: Undo writes back the step it lands on; that also moves the loader, filter, scope and Raw
+  fields, which is the ruling. Additive. **S-M, ruling**
 
 ## 3.3 - tabs and filters
 
