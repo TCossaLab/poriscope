@@ -250,6 +250,8 @@
 
 #### General:
 
+* A database the event loader or the metadata loader refuses, such as one saved by a later major version or a file that is not a database, now shows one error dialog instead of two
+
 * Export Plot Data now says when nothing is plotted, and says why when the file cannot be written, for example a CSV still open in a spreadsheet; it used to do nothing in both cases
 
 * **Analysis > New Analysis Tab** on a tab that is already open now shows that tab; it used to move the sidebar highlight and leave the page where it was

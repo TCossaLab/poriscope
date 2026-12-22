@@ -160,6 +160,11 @@ the loader's error type, and log at WARNING: `SQLiteDBLoader._load_event_data` h
 the failure at ERROR, which is what raises the dialog, so the tab adds only its status-panel line.
 Before this the error escaped the slot and the panel said nothing.
 
+*Amended 2026-12-22 (Kyle).* `_finalize_initialization` in `SQLiteDBLoader` and `SQLiteEventLoader` logged a
+refusal (a newer schema version, a file of the wrong kind) and a SQLite error at ERROR before raising, and the
+shell then reported the same failure by plugin name: two dialogs for one refused file. Both are logged at
+DEBUG now, as the query methods were; the arm for an unexpected exception keeps its ERROR and traceback.
+
 ---
 
 ## 2026-11-19 - One Chimera VC400 reader, and a session's old class names are mapped where it is read

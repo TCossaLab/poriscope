@@ -1105,10 +1105,12 @@ class SQLiteDBLoader(MetaDatabaseLoader):
             self.logger.info("Database schema is valid.")
 
         except sqlite3.Error as e:
-            self.logger.error(f"SQLite error in _finalize_initialization: {e}")
+            # Raised, and logged below ERROR: whoever configures the loader reports
+            # why it was refused, and an ERROR here as well is a second dialog.
+            self.logger.debug(f"SQLite error in _finalize_initialization: {e}")
             raise  # Re-raise the exception to propagate it
         except ValueError as e:
-            self.logger.error(f"Value error in _finalize_initialization: {e}")
+            self.logger.debug(f"Value error in _finalize_initialization: {e}")
             raise
         except Exception as e:
             self.logger.error(

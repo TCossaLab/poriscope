@@ -12,6 +12,7 @@ The chain that writes the template runs once for the module; each test works on 
 copy of the file.
 """
 
+import logging
 import shutil
 import sqlite3
 from pathlib import Path
@@ -225,6 +226,33 @@ def test_a_newer_events_database_is_refused_by_version(written: Path) -> None:
 
     with pytest.raises(ValueError, match=r"schema version 2.*reads up to 1"):
         build_event_loader(str(written))
+
+
+def test_a_refusal_is_raised_without_an_error_of_the_loader_s_own(
+    written: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """
+    Whoever configures the loader reports why it was refused. An ERROR from the loader
+    as well is a second dialog for the one failure.
+    """
+    stamp(written, SQLiteEventLoader.SCHEMA_VERSION + 1)
+
+    with caplog.at_level(logging.DEBUG), pytest.raises(ValueError):
+        build_event_loader(str(written))
+
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+
+def test_a_file_that_is_not_a_database_is_raised_without_an_error_of_the_loader_s_own(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    not_a_database = tmp_path / "notes.sqlite3"
+    not_a_database.write_bytes(b"this is not a database " * 64)
+
+    with caplog.at_level(logging.DEBUG), pytest.raises(sqlite3.Error):
+        build_event_loader(str(not_a_database))
+
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
 
 
 def test_the_writer_refuses_to_add_to_a_newer_events_database(
