@@ -172,10 +172,32 @@ def test_a_column_both_tables_have_is_read_from_events(
     assert exported_events(loader, condition, tmp_path) == plotted
 
 
-def test_a_bare_id_is_refused_as_ambiguous(loader: SQLiteDBLoader) -> None:
+@pytest.mark.parametrize("condition", ["id <= 7", "id <= 7 AND duration > 0"])
+def test_a_bare_id_beside_event_columns_is_the_events_id_as_in_a_plot(
+    loader: SQLiteDBLoader, tmp_path: Path, condition: str
+) -> None:
     """
-    ``id`` names a different row in each joined table, so the export says how to write
-    the one meant - the plots' guidance, not SQLite's bare "ambiguous column name".
+    A plot runs a filter that names only event columns against ``events`` alone, where
+    ``id`` is the event's row id. The export selects through the join, but reads such a
+    filter the same way instead of refusing it: a filter that plots also exports.
     """
+    plotted = plotted_events(loader, condition)
+    assert 0 < len(plotted) < sum(METADATA_EVENT_COUNTS)
+
+    assert loader.count_subset_events(condition, SCOPE) == len(plotted)
+    assert exported_events(loader, condition, tmp_path) == plotted
+
+
+def test_a_bare_id_beside_a_sublevel_column_is_refused_as_ambiguous(
+    loader: SQLiteDBLoader,
+) -> None:
+    """
+    Once the filter names a sublevel column, ``id`` could be the event's or the
+    sublevel's, so the export says how to write the one meant, as the plot does.
+    """
+    condition = "id > 0 AND sublevel_duration > 0"
     with pytest.raises(ValueError, match='write "e.id" for a row of events'):
-        loader.count_subset_events("id > 0", SCOPE)
+        loader.load_metadata(["duration"], condition, SCOPE)
+
+    with pytest.raises(ValueError, match='write "e.id" for a row of events'):
+        loader.count_subset_events(condition, SCOPE)

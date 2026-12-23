@@ -21,6 +21,22 @@ date and place it.
 
 ---
 
+## 2026-12-23 - A CSV subset export reads a bare `id` as the event's when a plot would
+
+**Context.** Since 2026-10-08 the export selects events through `events` joined to `sublevels` and
+`experiments`, so a filter on a sublevel or experiment column exports as it plots, and it refused
+every bare `id` as ambiguous. A plot joins only the tables a filter names, so `id < 500` plotted
+(277 events on a lab database), exported in 2.0.2, and was refused by the 3.0 export.
+
+**Decision** (Kyle, 2026-12-23). A filter that plots also exports. When the filter names no sublevel
+or experiment column, `_build_subset_events_query` reads a bare `id` as `e.id`, which is what the
+plot's events-only query means by it; once it names one, `id` is refused in both, with the same
+guidance. The join itself is unchanged, so no other filter selects differently.
+
+**Revisit if** a plot's meaning of a bare `id` changes, or the export stops selecting through the join.
+
+---
+
 ## 2026-12-22 - A click the app cannot act on is answered on the status panel; four stay silent
 
 **Context.** In the release manual pass, Export Plot Data with nothing plotted did nothing on screen:
@@ -30,7 +46,9 @@ way or not at all. All but one behaved the same in 2.0.2.
 
 **Decision** (Kyle, 2026-12-22). A click the app cannot or need not act on says so on the status panel,
 where the click was made; a log level is not an answer. Eighteen were fixed before the cut, each with a
-test that reads the panel, most by one line at the exit. Three are more than a line. A subset tab left
+test that reads the panel, most by one line at the exit. (One of the eighteen cannot be reached by a
+click: Event Analysis's Commit Events is disabled while no channel is ticked, as it was in 2.0.2, so
+its "nothing was written" line guards only a direct call; found 2026-12-23.) Three are more than a line. A subset tab left
 out a repeat of its own last line even after another tab or the shell had written below it:
 `MainView.text_displayed` now tells `MainController`, which calls `MetaController.panel_moved_on` on
 every tab but the one writing. Asking the Analysis menu for a tab that is already open goes to it; the

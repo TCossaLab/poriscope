@@ -465,7 +465,7 @@ class MetaDatabaseLoader(BaseDataPlugin):
         :return: the validated ``SELECT * FROM events ...`` query
         :rtype: str
         :raises KeyError: if any of the requested experiment names cannot be found in the database
-        :raises ValueError: if the SQL string constructed from the given conditions is invalid, or a condition uses a bare ``id``, which the joined tables each have
+        :raises ValueError: if the SQL string constructed from the given conditions is invalid, or a condition that names a sublevel or experiment column uses a bare ``id``, which the joined tables each have
         """
         # Normalize experiment names to IDs if necessary
         experiment_ids = None
@@ -494,6 +494,20 @@ class MetaDatabaseLoader(BaseDataPlugin):
             if refusal is not None:
                 raise ValueError(refusal)
             qualified = self._qualify_conditions(conditions, aliases)
+            other_columns = (self.get_column_names_by_table("sublevels") or []) + (
+                self.get_column_names_by_table("experiments") or []
+            )
+            if not any(
+                self._references_column(conditions, column) for column in other_columns
+            ):
+                # A plot runs a filter that names only event columns against events
+                # alone, where a bare id is the event's. Read it the same way here,
+                # so a filter that plots also exports.
+                segments = self._split_on_opaque_spans(qualified)
+                segments[::2] = [
+                    self._BARE_ID.sub("e.id", segment) for segment in segments[::2]
+                ]
+                qualified = "".join(segments)
             ambiguous_id = self._find_ambiguous_id(qualified, aliases)
             if ambiguous_id is not None:
                 raise ValueError(ambiguous_id)
@@ -907,6 +921,9 @@ class MetaDatabaseLoader(BaseDataPlugin):
         re.IGNORECASE | re.DOTALL,
     )
 
+    #: An ``id`` with no table in front of it, outside a longer name.
+    _BARE_ID = re.compile(r"(?<![\w.])id(?!\w)")
+
     def _condition_refusal(self, fragment: str) -> Optional[str]:
         """
         Say why an Assisted condition cannot be used, or None if it can.
@@ -998,9 +1015,7 @@ class MetaDatabaseLoader(BaseDataPlugin):
             return None
 
         segments = self._split_on_opaque_spans(conditions)
-        if not any(
-            re.search(r"(?<![\w.])id(?!\w)", segment) for segment in segments[::2]
-        ):
+        if not any(self._BARE_ID.search(segment) for segment in segments[::2]):
             return None
 
         tables = list(aliases)
