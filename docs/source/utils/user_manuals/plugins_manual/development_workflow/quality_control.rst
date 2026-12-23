@@ -783,11 +783,23 @@ and never enter the repository. Such a test carries the ``real_data`` marker and
 ``real_data_dir`` fixture, which resolves the directory the environment variable
 ``PORISCOPE_REAL_DATA_DIR`` names and **skips** the test wherever the variable is unset or
 points nowhere. CI has no such directory, so the whole tier skips there without a failure;
-a developer with the recordings runs it by setting one variable:
+a developer with the recordings runs it by setting one variable. How a variable is set
+depends on the shell: the one-line form works in bash (Git Bash included), and the Windows
+Command Prompt and PowerShell each set it on a line of its own.
 
 .. code-block:: bash
 
    PORISCOPE_REAL_DATA_DIR="/path/to/data" pytest -m real_data
+
+.. code-block:: bat
+
+   set "PORISCOPE_REAL_DATA_DIR=C:\path\to\data"
+   pytest -m real_data
+
+.. code-block:: powershell
+
+   $env:PORISCOPE_REAL_DATA_DIR = "C:\path\to\data"
+   pytest -m real_data
 
 ``tests/unit/plugins/conformance/test_real_recordings.py`` lists each recording with the
 subfolder it lives in, the reader that opens it, and what that reader reported - sample
