@@ -28,20 +28,26 @@ sorted by what each fix does to compatibility, then by theme.
 | 3.0.0 | Trust the numbers | Released; nothing queued |
 | 3.0.x | Patches | Defects found after the tag, on hotfix branches; nothing planned |
 | 3.1 | Responsiveness and state | Compute off the GUI thread, tab state onto the Models, CUSUM speed |
-| 3.2 | Replay and sessions | Whose track is settled when the work is re-split in the new year (Kyle, 2026-12-23); may run beside 3.1 and take whichever number is free |
+| 3.2 | Replay and sessions | After 3.1; split between Kyle and Carolina by a plan made then, as 3.1 was (Kyle, 2026-12-23) |
 | 3.3 | Tabs and filters | Filter results on plot axes, clearer refusals, one filter layer for the subset tabs |
 | 3.4 | Plugin contract and contributor gate | Additive contract changes, and the notice for everything 4.0 removes |
 | 4.0 | The breaking batch | Every queued break, once; removes only what a 3.x release announced |
 
 Each minor also takes the entries under "Any release" that sit in files it already opens.
 
-**Ruled 2026-11-19 (Kyle):** the order is as the table reads, with 3.1 and 3.2 as parallel tracks,
-whichever is ready first taking the next number.
+**Ruled 2026-11-19 (Kyle):** the order is as the table reads. **2026-12-23 (Kyle):** 3.2 "will get a
+similar planned split once 3.1 is done", so it follows 3.1; that replaces the earlier ruling that the two
+run as parallel tracks.
 
 ## 3.1 - responsiveness and state
 
 Heavy work off the GUI thread, tab state onto the Models, CUSUM speed, the large Views split. Nothing
 here may break a plugin, a tab or a saved file.
+
+**Commit series:** <https://claude.ai/artifact/1XmKwJ5d2q5xAAy9teLUwW>: 29 commits on 13 branches, in two
+tracks, with the places the tracks touch. **Ruled 2026-12-23 (Kyle):** Carolina takes frontend work
+only: the three View round trips, the late attributes of the Raw Data, Clustering, Conditioning and
+Event Analysis Views, and the two `setupUi` splits. Kyle takes the rest, the backend included.
 
 ### Off the GUI thread
 
@@ -72,7 +78,10 @@ Do these in order: the first two remove what the third would otherwise carry ont
   `ClusteringController.py:117-120`), `load_metadata_subset`, all-points histograms and KDE. No
   `processEvents()` in `poriscope/`. A recorded action reports success as it returns, so each one
   moved needs the `MetaController.background_step_failure` route, and moving Clustering meets the
-  revisit clause of `DECISIONS.md` 2026-10-27. **L, ruling** (progress and cancel, which paths first)
+  revisit clause of `DECISIONS.md` 2026-10-27. **L**
+  Ruled 2026-12-23 (Kyle): progress and cancel reuse the bar and kill route that finding and fitting
+  use (`MetaView.update_progressbar`, `MetaController.handle_kill_worker`); every path listed moves,
+  Clustering last.
 - **A worker blocked on a lock cannot observe an abort.** `Worker.stop()` (`EventWorker.py:142-144`)
   only sets `stop_requested`, read on the generator's next turn (`:99`), and `serialize_channels`
   takes the plugin's lock with a blocking `with` before the first yield
@@ -102,7 +111,7 @@ Do these in order: the first two remove what the third would otherwise carry ont
   the GIL, so per-channel threads give no multi-channel speedup: a per-sample Python loop in
   `CUSUM._locate_sublevel_transitions:168`, and a second in `IntraCUSUM.py:148`. JIT or C-port behind
   a golden ratchet: bit-identical, or it changes results and waits for 4.0. Capture the golden from 3.0.0, whose CUSUM
-  results differ from 2.0's. Measured before `38b5d514`; re-measure first. **M, ruling** (a new build or runtime dependency)
+  results differ from 2.0's. Measured before `38b5d514`; re-measure first. **M, ruling** (a new build or runtime dependency; Kyle, 2026-12-23: decided after the re-measurement)
 
 ### State on the Models
 
@@ -153,7 +162,7 @@ Do these in order: the first two remove what the third would otherwise carry ont
 
 ## 3.2 - replay and sessions
 
-Whose track this is will be settled when the work is re-split in the new year (Kyle, 2026-12-23).
+Planned and split between Kyle and Carolina once 3.1 is done, as 3.1 was (Kyle, 2026-12-23).
 Additive only: a recorded action's parameters and the session file change by addition, or the change
 waits for 4.0.
 
@@ -732,7 +741,8 @@ Test-suite work is the test developer's by default.
   failures and 16 errors, but a report that fires after its test ends breaks later tests too, so real
   races are not yet told apart. A probe that cancels its delayed reports at teardown would separate
   them. **S-M**
-- **`EventWorker`/`MetaModel`'s worker lifecycle is thinly tested.**
+- **`EventWorker`/`MetaModel`'s worker lifecycle is thinly tested.** Kyle's, with 3.1's worker-abort
+  fix (Kyle, 2026-12-23).
   `test_meta_model_generators.py` covers a refused second request and report-before-finish.
   `Worker.process_generator` has no test, and `MetaModel.stop_workers` runs in every flow test's
   teardown with nothing asserting on it. Scenarios
