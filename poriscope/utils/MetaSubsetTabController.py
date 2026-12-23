@@ -1271,8 +1271,9 @@ class MetaSubsetTabController(MetaController):
         plain one-row-per-event ``SELECT`` the fix is to start its column list with it.
         The user is asked, with the new text in front of them, and on yes the filter is
         changed and run again, so the plot carries on. A query that groups or combines its
-        rows is never offered one, and neither is one the user has already declined; both
-        get the message that says what to do instead. Nothing is asked while a saved
+        rows is never offered one; it, and a filter whose offer is declined, get the
+        message that says what to do instead, and a declined offer is made again the next
+        time a plot needs it. Nothing is asked while a saved
         action is replayed: the click asks before the action is recorded (see
         :meth:`_ask_event_id_for_raw_filters`), so a recorded filter already returns
         ``event_id``, and one that does not is refused with the same message.

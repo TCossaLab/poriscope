@@ -112,8 +112,8 @@ class MetadataView(MetaSubsetTabView):
     #: panel shows then.
     overlay_plot_requested = Signal(str, str, list, list, object, bool, object, object)
 
-    #: Asks the Controller for a recorded reset of the figure, with the projection of
-    #: its fresh axes: from Reset.
+    #: Asks the Controller to clear the figure and empty the history, with the
+    #: projection of the fresh axes: from Reset.
     reset_requested = Signal(str)
 
     logger = logging.getLogger(__name__)
@@ -263,7 +263,7 @@ class MetadataView(MetaSubsetTabView):
     @override
     def _reset_actions(self, axis_type: str = "2d") -> None:
         """
-        Ask the Controller for a recorded reset, which clears the figure through :meth:`clear_plot`.
+        Ask the Controller to clear the figure, through :meth:`clear_plot`, and empty the history.
 
         :param axis_type: Either '2d' or '3d' to determine plot projection.
         :type axis_type: str

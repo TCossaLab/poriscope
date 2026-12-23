@@ -77,6 +77,8 @@
 
 * **Breaking:** `MainModel.load_session` returns a `LoadedSession` and raises `SessionRefused`, whose reason the message shows, instead of returning `None`, and `MainModel.save_session` takes `last_tab`
 
+* **The wheel declares compatible dependency ranges instead of exact pins; breaking for anyone pinning on Poriscope's metadata**
+
 #### Analysis-tab API:
 
 * **Breaking:** `MetaView.update_plot_data` and `MetaView.plot_data` are removed: nothing read what they stored, so a tab calling it drew nothing; draw through the tab's own View methods
@@ -95,7 +97,7 @@
 
 * **Breaking:** `_shift_range_and_update_plot` and `_get_event_index_text` have moved from `RawDataView` and `EventAnalysisView` to `MetaEventTabView`, which now requires its subclasses to implement `_event_controls` and `_handle_plot_events`
 
-* **Breaking:** `MetadataModel.calculate_heatmap` now returns the bin edges as a fourth value, and `MetadataView.show_heatmap` takes them as a new `extent` parameter
+* **Breaking:** `MetadataModel.calculate_heatmap` now returns the drawing extent (`[xmin, xmax, ymin, ymax]`, the outer bin edges) as a fourth value, and `MetadataView.show_heatmap` takes it as a new `extent` parameter
 
 * **Breaking:** the Metadata and Protein tabs' `event_id_cache_requested` and Metadata's `csv_subset_export_requested` signals, their Controller slots, `_rebuild_event_id_cache` and `_fetch_event_subset` take the selected filter's name as a new last argument, and `MetaSubsetTabView._refuse_raw_filters` is removed
 
@@ -113,8 +115,8 @@
 
 * **Breaking:** the `MetadataController` methods that compute the heatmap, capture rate, 3-D scatterplot, histogram bins, densities and categorical counts no longer take the plot's `Axes`, and the `MetadataView` methods that draw them are renamed from `set_*` to `show_*` (`show_heatmap`, `show_capture_rate`, `show_3d_scatterplot`, `show_histogram_bins`, `show_kernel_densities`, `show_categorical_counts`), which draw on the View's own axes
 
-* **Breaking:** Metadata's overlay loop, its reset-or-add decision and the subset fetch run in `MetadataController.overlay_plot`: the View's ten per-dataset request signals, `_overlay_plot`, `update_plot`, the `_plot_*` methods and `set_column_type` and `set_column_units` are gone; `load_metadata_subset` returns a `MetadataSubset`, the compute methods and `build_all_points_histogram`/`build_event_overlay` return whether they drew and are no longer slots, `request_column_type` is gone, and `set_all_points_histogram`/`set_event_overlay` become `show_all_points_histogram`/`show_event_overlay`
-* **Breaking:** what Metadata's overlaid figure holds - its datasets, the options it was drawn with, the accumulated values and their shared limits, and what kind of figure it is - is kept in the Model's `overlay` (an `OverlayState`, on `MetaSubsetTabModel`, changed through its `clear_overlay`, `add_overlay_dataset` and `accumulate_overlay_values`) rather than in `MetadataView`'s `hist_*`, `allowed_*` and `plotted_datasets`, which are gone; the recorded reset is `MetadataController.reset`, asked for by `MetadataView.reset_requested` and drawn by `MetadataView.clear_plot`, and `show_histogram_bins`, `show_kernel_densities`, `show_categorical_counts` and `show_all_points_histogram` take every dataset's result and label and keep nothing
+* **Breaking:** Metadata's overlay loop, its reset-or-add decision and the subset fetch run in `MetadataController.overlay_plot`: the View's ten per-dataset request signals, `_overlay_plot`, `update_plot`, every `_plot_*` method but `_plot_all_points_histogram`, and `set_column_type` and `set_column_units` are gone; `load_metadata_subset` returns a `MetadataSubset`, the compute methods and `build_all_points_histogram`/`build_event_overlay` return whether they drew and are no longer slots, `request_column_type` is gone, and `set_all_points_histogram`/`set_event_overlay` become `show_all_points_histogram`/`show_event_overlay`
+* **Breaking:** what Metadata's overlaid figure holds - its datasets, the options it was drawn with, the accumulated values and their shared limits, and what kind of figure it is - is kept in the Model's `overlay` (an `OverlayState`, on `MetaSubsetTabModel`, changed through its `clear_overlay`, `add_overlay_dataset` and `accumulate_overlay_values`) rather than in `MetadataView`'s `hist_*`, `allowed_*` and `plotted_datasets`, which are gone; the recorded reset is `MetadataController.reset`, drawn by `MetadataView.clear_plot`, while the Reset button's `MetadataView.reset_requested` asks for `MetadataController.clear_history`; and `show_histogram_bins`, `show_kernel_densities`, `show_categorical_counts` and `show_all_points_histogram` take every dataset's result and label and keep nothing
 * **Breaking:** Metadata's Plot Events and its arrows are recorded on `MetadataController.plot_events`, which takes the loader, the event ids the Event ID resolved to, the experiment, the channel, the filter's name and SQL, and Raw by name; the View asks for it through `plot_events_requested`, `MetadataView._update_event_plot` is the public `show_events`, and `plot_features_requested`, `update_plot_features` and its six feature attributes, `request_plot_features` and `MetadataController.update_features` are gone
 * **Breaking:** Protein's Update Plot is recorded on `ProteinController` per mode, as `update_individual_distribution` and `update_ensemble_distribution`, which take the loader, filters, scope, bins, Sizes, pore diameter, pore length and N by name and are asked for through `individual_distribution_requested` and `ensemble_distribution_requested`; `event_distribution_data_requested`, `distribution_fits_requested`, `ensemble_histogram_requested`, `ensemble_fit_requested` and `xyerr_scatterplot_requested` are gone with their slots, each plot records a reset of its mode unless that is already the last entry
 * **Breaking:** Protein's fits are kept by the Model, as `ProteinModel.individual_fit` and `ensemble_fit` (an `EnsembleFit`), which Commit and Report All (`ensemble_report_requested`, `ProteinController.report_ensemble_fit`) read: `ProteinView.fit_data`, its `ensemble_fit_*` attributes and `event_data_generator` are gone, and `fit_commit_confirmed` carries only the loader and the table to overwrite
@@ -168,7 +170,7 @@
 
 * Every CI run records each test's duration: a per-directory table on the job's summary page, the full record as a downloadable artifact on branch CI, and `scripts/test_durations.py` to report, compare and check those files
 
-* Branch CI warns, without failing, about a test over its tier's time budget (`pytest --time-budget`; unit 5 s, integration 20 s, e2e 60 s, unless marked `exceeds_time_budget`) and about a suite slower than its test count explains
+* Branch CI warns, without failing, about a test over its tier's time budget (`pytest --time-budget`; unit 5 s, integration 20 s, e2e 60 s, unless marked `exceeds_time_budget`)
 
 * `pytest --marker-stats` now reports under `-n auto` too, and counts only the markers `pytest.ini` declares
 
@@ -198,8 +200,6 @@
 
 * A setting carrying `"Optional": True` may hold no value (`Value: None`) when settings are applied, so a session from a later 3.x release that adds one loads, and the settings dialog lets it stay empty; the settings-schema check does not accept the key yet, so no plugin declares one
 
-* `MetaController.values_an_action_takes` splits a recorded entry's named values into those its action takes and the rest
-
 ### Analysis Tabs:
 
 * `MainView.text_displayed` and `MetaController.panel_moved_on` are new: the shell tells each tab when another tab or the shell has written to the status panel, so a tab leaves out a repeat only directly under its own line
@@ -216,6 +216,8 @@
 
 * A replayed action whose saved values no longer fit its parameters is reported on the status panel and skipped, and the rest of the file still replays
 
+* `MetaController.values_an_action_takes` splits a recorded entry's named values into those its action takes and the rest
+
 * `RawDataView.write_back` shows a recorded entry's plugins, channel, range and event index in the panel, and a Find's Timer limits
 
 * `ClusteringView.write_back` shows a recorded run's loader and settings, and a merge's two labels, in the panel
@@ -224,13 +226,13 @@
 
 * `ProteinView.write_back` shows a recorded Update Plot's, Plot Events' or Plot Histogram's values in the panel and the tab's scope, with a distribution plot's mode and its page
 
-* The write-back setters `set_loader`, `set_bins`, `set_event_count`, `set_raw` and `set_filters` move from `MetadataControls` to `MetaSubsetTabControls`, and `_write_back_filters` from `MetadataView` to `MetaSubsetTabView`; `ProteinControls` adds `set_pore`, `set_n_values` and `set_mode`
+* `MetaSubsetTabControls` has the write-back setters `set_loader`, `set_bins`, `set_event_count`, `set_raw` and `set_filters`, `MetaSubsetTabView` has `_write_back_filters`, and `ProteinControls` has `set_pore`, `set_n_values` and `set_mode`
 
 * Clustering's reset is recorded on `ClusteringController.reset`, drawn by `ClusteringView.clear_plot`: a run records one, unless the last entry is already a reset, and a merge or a 3-D plot records none
 
 * A recorded `result` action is held until `MetaModel.run_finished` says its run ended, and `MetaController.record_finished_run` records it only if the plugin then says the channel holds a finished run (`get_eventfinding_status` / `get_eventfitting_status`)
 
-* `MetaController.start_replay` replays a tab's actions one entry at a time through a `ReplaySequence` (`poriscope/utils/replay_sequence.py`), waiting for each Find or Fit to finish with results, and `load_actions_from_json` now replays through it; `is_replaying`, `resolve_replayed_entry`, `panel_text_to_show`, `clear_for_replay` (overridden by Metadata, Clustering and Protein) and the `replay_state_changed` signal are new, and `ActionDeclaration` keeps `skip_on_false`
+* `MetaController.start_replay` replays a tab's actions through a `ReplaySequence` (`poriscope/utils/replay_sequence.py`), each step on its own turn of the event loop, and `load_actions_from_json` now replays through it; `is_replaying`, `resolve_replayed_entry`, `panel_text_to_show`, `clear_for_replay` (overridden by Metadata, Clustering and Protein) and the `replay_state_changed` signal are new, and `ActionDeclaration` keeps `skip_on_false`
 
 * `MetaView.clear_figure` and `MetaView.ask_after_replay_failure` are new, `MainView` has `replay_actions_requested` and `set_replay_available`, and `MainController.show_tab_text` puts each tab's lines on the status panel
 
@@ -250,7 +252,7 @@
 
 #### General:
 
-* A database the event loader or the metadata loader refuses, such as one saved by a later major version or a file that is not a database, now shows one error dialog instead of two
+* A database the event loader or the metadata loader refuses, such as a file that is not a database, now shows one error dialog instead of two
 
 * Export Plot Data now says when nothing is plotted, and says why when the file cannot be written, for example a CSV still open in a spreadsheet; it used to do nothing in both cases
 
@@ -264,11 +266,9 @@
 
 * Poriscope installs on Python 3.12.0 through 3.14; the floor was 3.12.10, which no dependency required, and the dependency ranges now start at the versions CI tests
 
-* **The wheel declares compatible dependency ranges instead of exact pins; breaking for anyone pinning on Poriscope's metadata**
-
 * Resetting a fitter channel no longer stalls for seconds in a large session
 
-* Plot Events in the Event Analysis and Metadata tabs no longer fails with matplotlib 3.11, which reports the colour cycle as RGB tuples instead of hex strings
+* Plot Events in the Event Analysis and Metadata tabs works with matplotlib 3.11, which reports the colour cycle as RGB tuples instead of hex strings
 
 * **New Data Plugin: `ABFReader`** opens any ABF1 or ABF2 file `pyabf` can open, gap-free or episodic, with settings for the ADC channel that records current and the sweep to read; `pyabf` is now a dependency
 
@@ -322,7 +322,7 @@
 
 * An events database holding a table this version does not know now opens, and a fitted-metadata database chosen as an events database is refused by name
 
-* Each channel of a metadata database now records the plugins and settings that produced it, and the Poriscope version
+* Each channel of a metadata database now records the database writer, event fitter and event loader that produced it, with their settings and the Poriscope version
 
 * Fixed an older metadata database whose event-count upgrade failed part-way reporting no experiments from then on; the upgrade now retries on the next open
 
@@ -334,11 +334,11 @@
 
 * Committing found events now rejects an event that cannot be read under the reader's own reason and carries on
 
-* An event the metadata database cannot read back is now reported by name instead of silently left out of plots and exports, and a CSV export says how many trace files are missing
+* An event the metadata database cannot read back is now named in the log instead of silently left out of plots and exports, and a CSV export logs how many trace files are missing
 
 * A metadata query that fails partway now reports the error instead of stopping as if it had finished
 
-* `level_id` and `levels_left` can now be used in metadata queries and filters
+* `level_id` and `levels_left` can now be used in metadata queries and filters, in a database this version has written to
 
 * **Fixed a plugin whose settings edit was refused becoming impossible to edit or delete until restart**; a refused edit now leaves the plugin exactly as it was
 
@@ -378,7 +378,7 @@
 
 * Abort Analysis and a tab's **❌ ALL** button also stop that tab's replay
 
-* A replay opens no error dialogs of its own: an error a replayed step logs, its finder's or fitter's included, goes to the log file and into the Go back / Keep question, which says what the step reported; with several tabs replaying, each tab's question holds its own steps' errors, and a run's worker thread's go to every tab replaying
+* A replay opens no error dialogs of its own: an error a replayed step logs, its finder's or fitter's included, goes to the log file and, when a step fails, into the Go back / Keep question, which says what the step reported; with several tabs replaying, each tab's question holds its own steps' errors, and a run's worker thread's go to every tab replaying
 
 * **Fixed cancelling Save Session showing an error dialog**; a cancelled dialog now saves nothing
 
@@ -388,15 +388,15 @@
 
 * Load and Restore Session read each tab's saved actions once and keep them; until you replay or work in a tab, the autosave keeps them too, so a Restore after a crash still has them
 
-* A loaded session whose tabs hold no saved actions says so, and the first Restore after upgrading from 2.0 says the old `tab_action_history.json` cannot be replayed; the file is left in place, and the line says the autosave was saved in 3.0's format, so it does not appear again
+* A loaded session saved by 2.0, whose tabs hold no saved actions, says so, and the first Restore after upgrading from 2.0 says the old `tab_action_history.json` cannot be replayed; the file is left in place, and the line says the autosave was saved in 3.0's format, so it does not appear again
 
-* After Load or Restore Session, **Replay Actions** replays the showing tab's saved actions and is disabled once they have all replayed, until Go back or another load; after Keep or Go back, the status panel says which steps the autosave, which holds only what ran, does not have, and how to get them back
+* After Load or Restore Session, **Replay Actions** replays the showing tab's saved actions and is disabled once they have all replayed, until Go back or another load; after Keep or Go back, the status panel says how many steps the autosave, which holds only what ran, does not have, and how to get them back
 
 * After Load or Restore Session, the tab you last worked in is showing, and a dialog lists the tabs with saved actions, all ticked: **Replay** replays the ticked ones at once, and a tab left out keeps its **Replay Actions**; replaying redoes no commit, export or save
 
 * A replay shows each step's recorded values in its tab's panel - plugins, channels, ranges, filters and plot settings - so a restored tab shows what produced its result, and the next click starts from those values
 
-* **A replay starts Find Events and Fit Events on several channels together**, as one click does, instead of one after another, and a plot waits only for the channel it shows; a run that fails asks Go back / Keep at once, Go back stops the runs still going, and after Keep, Replay Actions replays only what did not finish
+* **A replay starts Find Events and Fit Events on several channels together**, as one click does, and a plot waits only for the channel it shows; a run that fails asks Go back / Keep at once, Go back stops the runs still going, and after Keep, Replay Actions replays only what did not finish
 
 * Save Plot Configuration saves only the plots on screen, not the ones a later plot replaced, and Load Session of a plot configuration says what it is
 
@@ -430,8 +430,6 @@
 
 #### Event Analysis:
 
-* Commit Events with no channel ticked now says that nothing was written
-
 * Plot Events on a fitted channel now names the events the fitter holds no fit for
 
 * Fixed the Event Analysis DB-WRITER delete button's tooltip, which read 'Add eventwriter'
@@ -446,7 +444,7 @@
 
 * The filter pencil with more than one filter ticked now says to tick exactly one
 
-* **A database query that fails is reported with the database's reason**, such as `no such column: nope` or `integer overflow`, in the Metadata, Protein and Clustering tabs, instead of "No data matches", "No data available" or "see the log", and one that fails while a plot is reading its events is said on the tab's status panel as well as in the error dialog; a Metadata overlay stops at a dataset that cannot be loaded instead of skipping it, as it already did for every other failure to load one
+* **A database query that fails is reported with the database's reason**, such as `no such column: nope` or `integer overflow`, in the Metadata, Protein and Clustering tabs, instead of "No data matches" or "No data available", and one that fails while a plot is reading its events is said on the tab's status panel as well as in the error dialog; a Metadata overlay stops at a dataset that cannot be loaded instead of skipping it, as it already did for every other failure to load one
 
 * The Metadata tab's overlays and all-points histograms and the Protein tab's blockage now use every padding sample; a padding could lose up to a few samples at MHz sample rates
 
@@ -462,19 +460,19 @@
 
 * **A raw SQL filter that ends in its own `LIMIT` can now be saved:** the check added `LIMIT 0` to its text, which made it a syntax error
 
-* The subset filter dialog shows an example in its empty filter box (Tab inserts it), a condition for Assisted and a scoped query for Raw SQL, and in Raw SQL mode an info icon beside the chosen mode whose tooltip explains the mode (for Raw SQL, to add `:experiment_id` and `:channel_id` to follow the Scope selection and to start with `event_id`) and points to Help → Help → Documentation → Filtering and Querying
+* The subset filter dialog shows an example in its empty filter box (Tab inserts it), a condition for Assisted and a scoped query for Raw SQL, and an info icon beside the chosen mode whose tooltip explains the mode (for Raw SQL, to add `:experiment_id` and `:channel_id` to follow the Scope selection and to start with `event_id`) and points to Help → Help → Documentation → User Guide → Filtering and Querying
 
-* A raw filter that leaves out a column its plot needs now says how to add it, including the join for a column of another table such as `sublevel_duration`
+* A raw filter that leaves out a column its plot needs is told how to add it, including the join for a column of another table such as `sublevel_duration`
 
-* The missing-`event_id` message for a raw filter now shows the query with `event_id` added, for a plain one-row-per-event `SELECT`; the filter dialog's raw example and the guide's raw examples start with `event_id`
+* The missing-`event_id` message for a raw filter shows the query with `event_id` added, for a plain one-row-per-event `SELECT`; the filter dialog's raw example and the guide's raw examples start with `event_id`
 
-* The raw filter warning about rows from other channels now names an unbracketed `OR` as a cause, not only a subquery, and shows the fix
+* A raw filter whose rows come from other experiments or channels than the one selected is warned about on the status panel, naming a subquery or an unbracketed `OR` as the usual cause and showing the fix
 
-* A column plot of a raw filter that does not use the Scope selection now adds `(rows not limited to this experiment and channel)` to its legend label, and the warning for a query with only one placeholder says which extra rows each dataset holds
+* A column plot of a raw filter that does not use the Scope selection adds `(rows not limited to this experiment and channel)` to its legend label, and the warning for a query with only one placeholder says which extra rows each dataset holds
 
 * The refusal of a raw filter that does not start with `SELECT` or that writes now names what it starts with or contains and says it may only read
 
-* A plot that needs `event_id` from a plain raw filter that lacks it now asks whether to add it and carries on when you say yes; the advice ignores `GROUP BY`, `DISTINCT` and `UNION` inside a subquery or a function, names the word that stops it being added (with an example for a join or a grouped query), and warns about a `GROUP BY` or aggregate that returns `event_id` without grouping by the event; the question is asked each time
+* A plot that needs `event_id` from a plain raw filter that lacks it asks whether to add it and carries on when you say yes; the advice ignores `GROUP BY`, `DISTINCT` and `UNION` inside a subquery or a function, names the word that stops it being added (with an example for a join or a grouped query), and warns about a `GROUP BY` or aggregate that returns `event_id` without grouping by the event; the question is asked each time
 
 * Undo and a saved plot configuration redraw a plot whose `event_id` question you answered without asking it again
 
@@ -484,7 +482,7 @@
 
 * **A raw SQL filter can only read the database:** a statement that writes, including one behind `WITH`, is refused, and the loader's read connections can no longer write
 
-* The Metadata and Protein event navigation (Plot Events, the arrows) now reports a failure to read a subset's events on the status panel only, instead of also raising an error dialog
+* The Metadata and Protein event navigation (Plot Events, the arrows) now says on the status panel why it could not read a subset's list of events, instead of raising an error dialog
 
 #### Metadata:
 
@@ -504,7 +502,7 @@
 
 * A Metadata plot with a Bins entry that holds no number (only a comma), or the same column on two axes, is now refused on the status panel instead of raising an error or opening a dialog, and the figure is left as it was
 
-* A Metadata plot after Reset, or redrawn by Undo, no longer records a second reset, and a refused plot on an empty figure leaves nothing in the action history
+* A refused Metadata plot on an empty figure now leaves nothing in the action history
 
 * The Metadata tab's Plot Events and its arrows are now part of the plot history: Undo steps back one block of events at a time and then to the plot they replaced, Undo of Plot Events on an empty figure clears it, and a saved plot configuration replays them
 
@@ -526,7 +524,7 @@
 
 * The Protein tab's event navigation arrows now say on the status panel when no experiment or channel is in scope, as the Metadata tab's do
 
-* The Protein tab's Update Plot, Plot Events, Plot Histogram and their arrows are now recorded for replay, each distribution plot on its own mode's figures, though the tab has no Undo or plot configuration buttons yet; Commit and Report All read the fit of the plot on screen
+* The Protein tab's Individual Update Plot, Plot Events, Plot Histogram and their arrows are now recorded for replay, as Ensemble Update Plot already was, each distribution plot on its own mode's figures, though the tab has no Undo or plot configuration buttons yet; Commit and Report All read the fit of the plot on screen
 
 * A refused Protein plot (more than one experiment, channel or subset, or no usable events) now leaves the previous plot in place instead of clearing it
 
@@ -540,7 +538,7 @@
 
 * Clustering's Commit with no clustering yet now says so on the status panel instead of raising an error inside the tab
 
-* Clustering's Merge now says on the status panel how many events it moved, and refuses the same label in both dropdowns instead of redrawing and recording a merge that changed nothing
+* Clustering's Merge now says on the status panel how many events it moved, and refuses the same label in both dropdowns instead of redrawing the plot for a merge that changed nothing
 
 #### Conditioning:
 
@@ -550,7 +548,7 @@
 
 * A Conditioning plot whose 1 Hz noise does not finish for every channel is still drawn but is not saved in the tab's history, and in a replay it stops the replay with Go back / Keep; a replot from kept values that cannot read the experiment is refused
 
-* Hovering over a Conditioning panel shows, in the toolbar, the nearest cycle's pore size and the 1 Hz noise of each PSD taken at it, instead of a position on the pore-size axis
+* Hovering over a Conditioning panel shows, in the toolbar, the nearest cycle's pore size and the 1 Hz noise of each PSD taken at it
 
 
 ## Poriscope 2.0.2: 2026-10-13
