@@ -74,8 +74,10 @@ persistence or a saved file's format, even with no code planned. Regardless:
   surfaces only in the `post-merge` hook, after the merge. If the clean copy and the shared
   checkout disagree, save `git status --ignored` from the checkout before touching anything
   (why: `DECISIONS.md`).
-- Qt cleanup belongs in the root `tests/conftest.py`, which deletes every leftover window and
-  fails the test on a survivor - never in one directory's conftest (lesson N17).
+- Qt cleanup belongs where it keeps the suite from slowing as it grows: a new one goes in the root
+  `tests/conftest.py`, which deletes every leftover window and fails the test on a survivor, not in
+  one directory's conftest (lesson N17). The views conftest's own pass predates that and stays
+  (`DECISIONS.md` 2026-11-12).
 - A cost paid once per test, multiplied across a growing family, slows the suite with every
   test green. Build expensive setup once per session, and compare a new family's per-test
   time with its directory's (`scripts/test_durations.py`, QA page "Test Durations").

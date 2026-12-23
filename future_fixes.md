@@ -28,7 +28,7 @@ sorted by what each fix does to compatibility, then by theme.
 | 3.0.0 | Trust the numbers | Released; nothing queued |
 | 3.0.x | Patches | Defects found after the tag, on hotfix branches; nothing planned |
 | 3.1 | Responsiveness and state | Compute off the GUI thread, tab state onto the Models, CUSUM speed |
-| 3.2 | Replay and sessions | Carolina's track; may run beside 3.1 and take whichever number is free |
+| 3.2 | Replay and sessions | Whose track is settled when the work is re-split in the new year (Kyle, 2026-12-23); may run beside 3.1 and take whichever number is free |
 | 3.3 | Tabs and filters | Filter results on plot axes, clearer refusals, one filter layer for the subset tabs |
 | 3.4 | Plugin contract and contributor gate | Additive contract changes, and the notice for everything 4.0 removes |
 | 4.0 | The breaking batch | Every queued break, once; removes only what a 3.x release announced |
@@ -49,18 +49,22 @@ Do these in order: the first two remove what the third would otherwise carry ont
 
 - **`itertools.tee` buffers the whole subset, raw arrays included** (`MetadataModel.py:788`,
   `ProteinModel.py:764`): a 16 MB peak for 200 events of 80 KB. Fetch twice through
-  `_fetch_event_subset` instead; a single streaming pass cannot pick bins. **S**
+  `_fetch_event_subset` instead; a single streaming pass cannot pick bins. Both Models ship, so
+  `build_all_points_histogram` keeps its signature: the second pass arrives as an optional argument
+  that falls back to `tee`. **S**
 - **Three data round trips through the View remain** (14 before action replay): Clustering's run
   (`ClusteringView.on_metadata_loaded:568` receives the rows and emits them back at `:649` to
-  `ClusteringController.cluster:80`), Raw Data's baseline band (`RawDataView.py:1217` to
+  `ClusteringController.cluster:80`), Raw Data's baseline band (`RawDataView.py:1234` to
   `RawDataController.compute_baseline_stats:898`) and Raw Data's PSD
-  (`RawDataView.set_trace_for_psd:1279` emits at `:1308` to `RawDataController.calculate_psd:942`, then
+  (`RawDataView.set_trace_for_psd:1296` emits at `:1325` to `RawDataController.calculate_psd:947`, then
   reads the answer off its own attributes). None affects replay. Have the Controller go from load to
-  compute and hand the View only the result; it removes three signals on shipped tabs. Why the
-  Clustering one was kept: `DECISIONS.md` 2026-10-27. **M**
+  compute and hand the View only the result. The three signals (`cluster_requested`,
+  `baseline_stats_requested`, `calculate_psd`) stay declared and connected through 3.x: removing a
+  signal from a shipped tab is 4.0's, announced first. Why the Clustering one was kept:
+  `DECISIONS.md` 2026-10-27. **M**
 - **Every analysis-tab read and plot path but Conditioning's runs on the GUI thread.** Workers serve
   finding, fitting, writes, exports and Conditioning's 1 Hz noise. Worst is Protein, with no progress
-  or cancel: `ProteinController.update_individual_distribution:788` runs
+  or cancel: `ProteinController.update_individual_distribution:798` runs
   `ProteinModel.too_short_to_resolve:583` (1.6 s over 5,997 events), `fit_histograms:414`
   (`curve_fit` `:234`/`:306`) and `sample_event_geometries:1333`, whose rejection sampler
   (`_generate_vm_ensemble:930`) is bounded at 200 x 50,000 (`:987-992`), over an unbounded event
@@ -72,11 +76,12 @@ Do these in order: the first two remove what the third would otherwise carry ont
 - **A worker blocked on a lock cannot observe an abort.** `Worker.stop()` (`EventWorker.py:142-144`)
   only sets `stop_requested`, read on the generator's next turn (`:99`), and `serialize_channels`
   takes the plugin's lock with a blocking `with` before the first yield
-  (`SerializeDecorator.py:69-70`), so a channel queued behind a serial-mode lock waits until it
-  acquires. Fix it in the decorator; a new argument on `serialize_channel_operations` would be a
+  (`SerializeDecorator.py:70-71`), so a channel queued behind a serial-mode lock waits until it
+  acquires. Fix it in the decorator, which must still honour a plugin's own
+  `force_serial_channel_operations()`; a new argument on `serialize_channel_operations` would be a
   break. **S-M**
 - **`save_session` rewrites the whole session on the GUI thread on every plugin change and every
-  tab-history change** (`main_controller.py:476`, `:706`): `MainModel._session_file:558` deep-copies
+  tab-history change** (`main_controller.py:482`, `:712`): `MainModel._session_file:558` deep-copies
   the history (`:571`) and the file is rewritten whole. No cost has been measured: measure first, then
   coalesce the writes. **S-M**
 - **The SQLite writers commit once per event (2026-11-02).** `SQLiteDBWriter._write_event` and
@@ -96,14 +101,14 @@ Do these in order: the first two remove what the third would otherwise carry ont
 - **CUSUM costs 6.3 µs per sample, flat from 2k to 200k** (1.3 s for a 200k-sample event), holding
   the GIL, so per-channel threads give no multi-channel speedup: a per-sample Python loop in
   `CUSUM._locate_sublevel_transitions:168`, and a second in `IntraCUSUM.py:148`. JIT or C-port behind
-  a golden ratchet: bit-identical, or it changes results and waits for 4.0. Measured before
-  `38b5d514`; re-measure first. **M, ruling** (a new build or runtime dependency)
+  a golden ratchet: bit-identical, or it changes results and waits for 4.0. Capture the golden from 3.0.0, whose CUSUM
+  results differ from 2.0's. Measured before `38b5d514`; re-measure first. **M, ruling** (a new build or runtime dependency)
 
 ### State on the Models
 
 - **The View still owns the scope, and the Controller reaches into it**: public View dicts read and
-  written at `MetaSubsetTabController.py:1605,1608,1642` (invisible to boundary rule 3, which keys on
-  underscores), and `relay_query` opens a `QMessageBox` from the Controller (`:1847`). Move the scope
+  written at `MetaSubsetTabController.py:1606,1609,1643` (invisible to boundary rule 3, which keys on
+  underscores), and `relay_query` opens a `QMessageBox` from the Controller (`:1848`). Move the scope
   and the event-id cache (`MetaSubsetTabView.event_id_rows:244`) onto `MetaSubsetTabModel`. The View
   keeps its public scope attributes (`MetaSubsetTabView.py:194-196`) as properties: removing them is
   4.0's. The filters stay on the View (`DECISIONS.md` 2026-09-13). **M**
@@ -113,8 +118,8 @@ Do these in order: the first two remove what the third would otherwise carry ont
   read `None` and refuse as a failed query nobody reported (one WARNING in the log). Keep the signal
   and slot on the base (removing them is a break). **S**
 - **The subset tabs pass a channel as the selection tree's digit string where the loader takes an
-  `int`.** Six sites: `MetadataController.py:512`, `:734`, `:852`; `ProteinController.py:299`, `:687`,
-  `:839`, each handing `{exp: [channel]}` to methods declaring
+  `int`.** Six sites: `MetadataController.py:513`, `:735`, `:853`; `ProteinController.py:299`, `:697`,
+  `:849`, each handing `{exp: [channel]}` to methods declaring
   `Optional[Dict[str, Optional[List[int]]]]`. No wrong output: `"0"` and `0` gave the same queries,
   rows and counts (2026-11-11). Convert at the six call sites, not in the tree: the recorded scope in
   a saved history holds strings. Refuse `overlay_plot`'s "nothing selected" sentinel `{None: [None]}`
@@ -124,8 +129,8 @@ Do these in order: the first two remove what the third would otherwise carry ont
   `call()` dispatches by name, untyped. **S**
 - **An overlay's kept values hold two shapes.** `OverlayState.values`
   (`MetaSubsetTabModel.py:106`, `List[Any]`) takes a raw column array from three paths
-  (`MetadataController.py:1113`, `:1196`, `:1241`) and a `(bincenters, counts)` tuple from all-points
-  (`:1644`); `ProteinView.hist_data` (`:614`) holds only the tuple. **S-M**
+  (`MetadataController.py:1114`, `:1197`, `:1242`) and a `(bincenters, counts)` tuple from all-points
+  (`:1655`); `ProteinView.hist_data` (`:614`) holds only the tuple. **S-M**
 - **Plot types are bare strings repeated across Controller and Controls** ("Heatmap" 5 times in
   `MetadataController`, 3 in `metadatacontrols`) and saved in recorded action parameters. A `StrEnum`
   whose values are today's strings pins them; renaming a value is a saved-file break. **S**
@@ -141,19 +146,22 @@ Do these in order: the first two remove what the third would otherwise carry ont
 - **13 functions exceed 300 lines** (2026-11-18), led by `_classify_peak_prominences` (531),
   `metadatacontrols.setupUi` (525), `_classify_translocation_direction` (494),
   `_classification_section` (488), `_classify_folded_unfolded` (447) and `proteincontrols.setupUi`
-  (438); 10 of the 13 are in the two PeakFinders, which are their owner's. `ProteinView.py` is 1,390
+  (438); 10 of the 13 are in the two PeakFinders, which are their owner's. `ProteinView.py` is 1,402
   lines across 34 functions; `MetadataView.py` 1,616 across 40. The mechanical win is the two
   `setupUi` methods: straight-line widget construction, extractable into per-panel builders with the
   object names kept. **S-M** each
 
 ## 3.2 - replay and sessions
 
-Carolina's track. Additive only: a recorded action's parameters and the session file change by
-addition, or the change waits for 4.0.
+Whose track this is will be settled when the work is re-split in the new year (Kyle, 2026-12-23).
+Additive only: a recorded action's parameters and the session file change by addition, or the change
+waits for 4.0.
 
 - **Keep a channel's earlier results when a Find/Fit rerun doesn't produce results (2026-11-04).** A rerun clears the
   channel as it starts, so a cancelled, failed or 0-result rerun loses earlier results. A working approach is in
-  history: `f4cbcc67` added it and `312fe6c2` removed it (`git revert 312fe6c2` or `git cherry-pick f4cbcc67`).
+  history: `f4cbcc67` added it and `312fe6c2` removed it. Read it as a reference only: it no longer applies
+  (`MetaEventFitter`, `MetaController` and `PeakFinder` have moved), and since `85c8246a` `PeakFinder` drops a
+  channel's classification as each fit starts, so the set-aside has to happen before that.
   **L, ruling**
   - How it worked, on `MetaEventFinder` and `MetaEventFitter` each:
     - Which results belong to a channel: a module tuple naming the per-channel result dicts, `_FINDER_RESULTS` (12:
@@ -196,13 +204,15 @@ addition, or the change waits for 4.0.
   and the steps declared as depending on it, and carry on. Declare first what the declarations miss: Clustering's
   Merge needs the run before it (both only `additive` on `clusters`), and an Event Analysis fit needs the Raw Data
   tab's Find (another tab). Changes the replay rule (`DECISIONS.md` 2026-11-05, 2026-10-17 and 2026-11-17).
-  **M, ruling**
+  More wanted since `77a85f25`: a missing filter now fails a replayed step, and Replay Actions after Keep retries
+  the failed step first, so a failure that repeats blocks every step after it. **M, ruling**
 - **A refusal of the user's own click waits for the replay to end (2026-11-17).** While a tab replays, every
-  status-panel line it sends is held until "replay done" (`MetaController.panel_text_to_show:489-516`), so "<finder>
+  status-panel line it sends is held until "replay done" (`MetaController.panel_text_to_show:503-530`), so "<finder>
   is already running on channel <n>; this request was ignored" (`MetaModel.set_generator:248-251`), answering a Find
-  clicked during the replay, showed ~1 min late (manual pass, `a64182ab`, 2026-11-17). Show it at once, as the second-replay
-  refusal does (`_panel_text_now`, `MetaController.py:350-357`); the Model cannot tell a click from a replay launch,
-  and the fix may need a signal change. **S-M, ruling**
+  clicked during the replay, showed ~1 min late (manual pass, `a64182ab`, 2026-11-17). Every answer to a click on a replaying tab is held the same way, the eighteen that `0f58b20a` added
+  included. Show it at once, as the second-replay
+  refusal does (`_panel_text_now`, `MetaController.py:364-371`); the Model cannot tell a click from a replay launch,
+  and the fix may need a new signal. **S-M, ruling**
 - **Go back replays the live history, not the kept one (2026-11-17).** `ReplaySequence._go_back`
   (`replay_sequence.py:823`) replays `_history_before`, the live history, so a Find run twice on a channel is run
   twice after a Go back, where once gives the same tab. Replaying `build_kept_history` of it instead would avoid
@@ -224,9 +234,11 @@ addition, or the change waits for 4.0.
   also expand the text on every keystroke. Four expanders with different rules now exist
   (`IntegerRangeLineEdit.get_values`, `MetaEventTabView._expand_event_indices` and
   `_parse_event_indices`, and the strict `MetaEventTabController._expand_event_range` a recorded
-  action uses): a cap or a confirmation, and one expander. **S-M, ruling**
+  action uses): a cap or a confirmation, and one expander. A cap must not refuse a range a 3.0 session recorded,
+  so prefer a confirmation on the live click; the two `MetaEventTabView` expanders stay as methods
+  through 3.x. **S-M, ruling**
 - **A replay can wait forever for a run that reports under another key.** A saved `find_events`
-  whose channel is the string `"3"` starts a run that ends as `(3, "finder")` while the replay waits
+  whose channel is the string `"3"` starts a run that ends as `("finder", 3)` while the replay waits
   for `("finder", "3")` (`replay_sequence.py:376-391`); a probe gave up after 150 s (2026-11-18). No
   release should write a changed type, but a damaged or hand-edited session should fail, not hang. **S**
 - **Undo finds a reset by its name, not its figure (2026-11-04).** `MetaController.py:1084`, `:1100`
@@ -234,12 +246,20 @@ addition, or the change waits for 4.0.
   is the only tab with Undo. Match the declared figure before a tab with two figures gains Undo. **S-M**
 - **Undo leaves the panel showing the step it undid (2026-12-22).** Undo replays what is left through
   `MetaController.replay` (`MetaController.py:731`, from `update_tab_actions:1033`), which never calls
-  `view.write_back`; only `ReplaySequence._step` does (`DECISIONS.md` 2026-10-17, whose aim was that
+  `view.write_back`; only `ReplaySequence._call` and `_in_recorded_order` do (`DECISIONS.md` 2026-10-17, whose aim was that
   the panel never disagrees with the plot). After Plot Events, a right arrow and Undo in Metadata the
   plot shows the first page and the Event ID field the second, and since the arrows step from the
   field (`MetaSubsetTabView._shift_range_and_update_plot:874`) the next right arrow skips a page.
   Proposed: Undo writes back the step it lands on; that also moves the loader, filter, scope and Raw
   fields, which is the ruling. Additive. **S-M, ruling**
+- **An error logged during an Undo, or by a replayed step that still succeeds, is shown nowhere
+  (2026-12-23, by reading).** Undo replays inside `replaying()` with nothing collecting
+  (`MetaController.replay`), and `QtHandler.emit` hands the record to `hold_back_error` and returns
+  whatever the answer, so an ERROR reaches only the log, or the Go back / Keep question of another tab
+  that is replaying. A replayed step that logs an ERROR and succeeds has it cleared as the next step
+  starts (`ReplaySequence`, `_step_errors.clear()`). The tab's own panel lines still appear. Let the
+  dialog through when nothing is collecting, and rule what a successful step's error does. The Undo
+  half predates 3.0. **S-M, ruling**
 
 ## 3.3 - tabs and filters
 
@@ -250,21 +270,24 @@ Easier after 3.1 has moved the scope onto the Models.
 
 - **A raw filter's result columns cannot be chosen on a plot axis.** The axis menus list only the
   database's own columns (`metadatacontrols.update_axes:678`, filled from
-  `MetadataController.request_column_names:1950`), so a computed or aliased column such as
+  `MetadataController.request_column_names:1971`), so a computed or aliased column such as
   `max_blockage - min_blockage AS range` is returned by the query but never selectable, and
   every axis is picked by hand even when the result holds only the columns the user selected. Worth
   addressing because shaping the result is the point of a raw filter, and that shaping cannot reach
   a plot. SQL viewers that can plot choose the axes from the query's own columns and preselect them
   automatically. Found in a manual pass; the tests set the axis column directly and cannot see it.
-  **M, ruling** (preselect the axes, or only list them)
+  Listing the query's columns also meets the second revisit clause of `DECISIONS.md` 2026-10-10, and
+  any loader method it needs must be concrete. **M, ruling** (preselect the axes, or only list them)
 - **An Assisted filter cannot define a derived column.** It is a condition, so
   `max_blockage - min_blockage > 500` selects events, but nothing can put a computed value such as
   `range = max_blockage - min_blockage` on an axis: the one way of shaping a result for which the
   user must leave Assisted for raw SQL. Building it meets the unit-label ruling's revisit clause
-  (`DECISIONS.md` 2026-10-10). **L, ruling**; after the entry above
+  (`DECISIONS.md` 2026-10-10). A derived column cannot live in a Save Filter file or in the session's
+  name-to-text filter dict, both of which 3.0 reads as filter text (`DECISIONS.md` 2026-11-18): it
+  needs a key of its own, or it is 4.0's. **L, ruling**; after the entry above
 - **Clustering has no named-filter layer**: one anonymous `QTextEdit`
   (`clustering_settings_widget.py:132`), validated only at apply, where Metadata and Protein name,
-  save, reload and multi-select filters through 17 methods on `MetaSubsetTabView` (1,391 lines,
+  save, reload and multi-select filters through 17 methods on `MetaSubsetTabView` (1,395 lines,
   34 methods). Validation is already shared (`construct_metadata_query`). Putting
   `ClusteringView` under `MetaSubsetTabView` would inherit its scope and event-cache state, so the
   shape is a thin base holding only the filter dict, the add/edit dialogs and save/load, under
@@ -282,18 +305,19 @@ Easier after 3.1 has moved the scope onto the Models.
   through `_subset_controls`. **S**
 - **Overwriting committed columns is built twice**: the confirm
   (`ClusteringView.on_cluster_column_checked:329`, `ProteinView.confirm_fit_commit:334`) and the drop
-  (`ClusteringModel.drop_cluster_columns:295`, `ProteinModel.drop_fit_columns:441`); Protein's
+  (`ClusteringModel.drop_cluster_columns:295`, `ProteinModel.drop_fit_columns:448`); Protein's
   `drop_fit_columns(loader, table, columns)` is the general form and drops only the columns present.
   Protein's prompt reads "fit data data already exists" (`ProteinView.py:354`). **S**
 
 ### Plots and navigation
 
 - **Auto-binned histogram overlays re-bin the earlier datasets.** With bins left empty,
-  `MetadataModel.overlaid_histograms:450` estimates bins from all overlaid datasets, so each added
+  `MetadataModel.overlaid_histograms:449` estimates bins from all overlaid datasets, so each added
   dataset changes the first one's edges (measured: 4 bins 56 wide alone, 7 at 32 with one overlay,
   11 at 20 with two); a fixed count keeps its count but its edges still move when an overlay widens
   the range. Shared edges were introduced on purpose in 1.x. Decide whether to freeze them at the
-  first dataset. **S, ruling**
+  first dataset. Freezing changes what a saved plot configuration redraws, so in a minor it ships only
+  as an opt-in; held on 2026-12-23 rather than changed in 3.0 (Kyle). **S, ruling**
 - **Event-tab arrows stop at 0 but run past the last event; wrap them (wanted for Raw Data's
   Plot Events), or decline, at both ends.** `MetaEventTabView._shift_range_and_update_plot:257`
   declines below 0 (`:307-314`); past the end it moves the field and the Controller reports the
@@ -306,13 +330,15 @@ Easier after 3.1 has moved the scope onto the Models.
   ruling**
 - **Figure reset differs per tab**: `ClusteringView.clear_plot:165` guards `figure.clear()`
   with `except AttributeError` where Metadata has `_clear_figure_state:187`/`_axes_valid:227`, and
-  `ProteinView.clear_plot:534` runs clear/add_subplot/tight_layout/draw once per figure of the mode.
+  `ProteinView.clear_plot:534` runs clear/add_subplot/tight_layout/draw once per figure of the mode,
+  beside a third style for its event figure (`ProteinView._clear_figure_state`, whose `axis_type`
+  nothing passes).
   **S-M**
 
 ### What a refusal says
 
 - **A disabled OK or action button never says what to fix** (2026-10-10, by reading).
-  `DictDialog.check_validity:356` and `TimeWidget._check_validity:171` disable OK with no label,
+  `DictDialog.check_validity:376` and `TimeWidget._check_validity:171` disable OK with no label,
   tooltip or highlight (`NumericLineEdit.isValid` knows the range but never shows it); the six tab
   controls' `validate_inputs` (Event Analysis `:294`, Raw Data `:320`, Metadata `:868`, Protein
   `:635`, Clustering `:259`, Conditioning `:159`) at most `logger.debug` the reason.
@@ -324,7 +350,7 @@ Easier after 3.1 has moved the scope onto the Models.
 - **A repeated column is refused two ways**: Clustering raises `KeyError`
   (`ClusteringView.py:562`), logged at ERROR by its caller after the config is already saved
   under its title; Metadata says so on the status panel (`MetadataController.py:485-490`) and its
-  panel already disables Update Plot (`metadatacontrols.py:882-952`). The clustering dialog's
+  panel already disables Update Plot (`metadatacontrols.py:884-953`). The clustering dialog's
   `_check_apply_enabled` (`clustering_settings_widget.py:569`) could refuse it the same way. **S**
 - **Event Analysis channel ticks do not follow the loader.**
   `MetaEventTabControls.update_channels:100` ticks every channel only when the list is empty
@@ -336,17 +362,20 @@ Easier after 3.1 has moved the scope onto the Models.
 - **Severity is doing double duty as the UI's interruption policy.** `QtHandler` is attached to the
   root logger with no name filter (`main_app.py:244-246`), so any library logging at ERROR pops a
   dialog. Code is written to game it: `main_model.py:260-266` chooses ERROR *because* it raises a
-  dialog, `MainModel.update_logging_level:928` special-cases skipping the handler, and the handler now
+  dialog, `MainModel.update_logging_level:933` special-cases skipping the handler, and the handler now
   also holds the replay's rule (`QtHandler.py:94-98`). Separate "how loud is this" from "should this
   interrupt"; ERROR must keep interrupting by default, or third-party plugins' errors go quiet. **M,
   ruling**
 - **Routine states still logged at `WARNING`**: 105 `logger.warning(` + 4 `logger.exception(` calls
-  under `poriscope/` (2026-12-22). None interrupts anyone, so this is a log-signal problem. Families:
+  under `poriscope/` (2026-12-23). None interrupts anyone, so this is a log-signal problem. Families:
   per-event "skipping"/"proceeding without" notes from worker generators
   (`EventAnalysisController.py:226`, `ProteinModel.py:835`, `MetaEventTabController.py:179`,
-  `RawDataModel.py:109`); and "No column names received" (`ClusteringController.py:445`,
-  `MetadataController.py:1999`). The clicks that only logged were given a panel line in 3.0
-  (`DECISIONS.md` 2026-12-22); what that sweep left is the next four entries.
+  `RawDataModel.py:109`). The clicks that only logged were given a panel line in 3.0
+  (`DECISIONS.md` 2026-12-22); what that sweep left is the next four entries and the walkthrough
+  entry that ends this section.
+  `DataPluginController._report`/`_report_and_restore` (`:565`, `:515`), which emit to the panel
+  *and* log, are the model. Deliberately staying at `ERROR`: the plugin-import failure
+  (`main_model.py:266`) and the missing `id` column (`SQLiteDBLoader.py:660`). **M**
 - **Update PSD leaves a channel out without a word.** `RawDataModel.calculate_psd` warns and skips a
   channel with too few samples (under 10 with Points per Average 0) or a failed estimate; if every
   channel is skipped the figure is blank. Say which channel and why on the panel. Rare. **S**
@@ -356,23 +385,22 @@ Easier after 3.1 has moved the scope onto the Models.
   and a filter is then applied unchecked. Only when a plugin's `get_samplerate` raises. **S**
 - **A loader with no columns leaves the previous database's columns in the axis lists.**
   `MetadataController.request_column_names` and `ClusteringController.update_column_names` warn "No
-  column names received" and return. Whether `SQLiteDBLoader` can answer with none, rather than
-  raise, was not checked. **S**
+  column names received" and return. `SQLiteDBLoader.get_column_names_by_table` answers `None` for an
+  empty `columns` table and for any `sqlite3.Error` alike, so a database error reads as no columns.
+  Until 4.0's loader getters raise, say it on the panel. **S**
 - **Actions that succeed say nothing.** Save Session, Save Plot Configuration, Settings > Clear
   Cache (which also asks for no confirmation) and the two Settings folder changes; the Settings page
   never shows which folders are set. **S-M, ruling** (which get a line, and what Settings shows)
-  `DataPluginController._report`/`_report_and_restore` (`:565`, `:515`), which emit to the panel
-  *and* log, are the model. Deliberately staying at `ERROR`: the plugin-import failure
-  (`main_model.py:266`) and the missing `id` column (`SQLiteDBLoader.py:660`). **M**
 - **A short status-panel message can be lost under a long SQL echo** (reported 2026-09-14). Each line
   now carries a time and a source, but the panel has no severity marking and no filtering, and the
-  entry above would send it more. Plan the two together. **M, ruling**
+  entries above would send it more, as the eighteen lines `0f58b20a` added already do (`DECISIONS.md`
+  2026-12-22 points its revisit clause here). Plan them together. **M, ruling**
 - **Event Analysis's fitter list offers fitters built on another loader.** Fitting and plotting
-  refuse the crossing after the fact (`EventAnalysisController.py:521-531`, `:194-207`); writing is
+  refuse the crossing after the fact (`EventAnalysisController.py:533-551`, `:194-207`); writing is
   deliberately not gated (`DECISIONS.md` 2026-10-20), so only the fitter list is a candidate. Filter
   it to the selected loader from both loader-change paths (`EventAnalysisView._handle_other_actions:751`
   and `_write_back_loader:717`, which a replay and a restore use), reusing
-  `EventAnalysisController._parent_key:463`, and again in `update_available_plugins:121`. Risks: every
+  `EventAnalysisController._parent_key:475`, and again in `update_available_plugins:121`. Risks: every
   combobox's `currentIndexChanged` is wired to `on_parameter_changed`
   (`eventAnalysisControls.py:88,183,225,273`), so repopulating loops without signal blocking; a
   restored session selecting a hidden fitter silently falls back to the first one. **M, ruling**
@@ -383,6 +411,20 @@ Easier after 3.1 has moved the scope onto the Models.
   everything except the target. The Plugins dropdown is a separate `QMenu` popup the overlay
   cannot reach, so it needs its own handling. Until then a click `MainView._refuse_page_switch`
   refuses is logged at INFO and says nothing on screen. **M**
+- **Metadata's all-points histogram of a subset with no events draws nothing and reports success
+  (2026-12-23).** `MetadataModel.build_all_points_histogram` has no guard for a generator that yields
+  nothing: its limits stay at `inf`/`-inf`, so `linspace` gives NaN edges. In the tab, `Raw All Points
+  Histogram` with the filter `duration < 0` returned True from `overlay_plot`, kept one dataset of 100
+  NaN bin centres in the overlay, recorded the action and put only the SQL on the panel (probe).
+  Protein's copy refuses (`ProteinModel`, `usable == 0`). Refuse the same way, with a panel line. Not
+  compared with 2.0.2. **S**
+- **A filter that cannot be loaded says so once per channel (2026-12-23, by reading).** The live arm
+  of `MetaEventTabController._resolve_callable_filter` emits its line on every call: Raw Data's Find
+  resolves the filter once and again per channel (N+1 lines), Event Analysis's Fit once per channel.
+  The event tabs have no `_say_once`. Only when a filter plugin's `get_callable_filter` raises. **S**
+- **Reset Settings with a `config.json` that cannot be written says so six times (2026-12-23, by
+  reading).** `MainController.reset_app_config` makes six `MainModel.update_app_config` calls and each
+  failure emits "Could not save settings...". Say it once per reset. **S**
 
 ## 3.4 - plugin contract and contributor gate
 
@@ -417,35 +459,58 @@ contribution, and the notice for what 4.0 removes.
   (`:242-257`), so a helper module executes during discovery and reports as a plugin failure if it
   raises; and it never registers modules in `sys.modules`, which is what lets an edited file reload on
   a rescan, so two plugins importing a shared helper by file each get their own copy. An `ast` check
-  for a class of the file's name before executing refuses nothing that loads today. The last open
+  for a class of the file's name before executing refuses none of the shipped files; a user plugin
+  whose class is bound by an import or an assignment would be refused, so accept those forms too, or
+  it is a narrowing. The last open
   piece of the compliance gate's trust boundary (`DECISIONS.md` 2026-09-02). **S-M, ruling**
-- **`sys.path` only grows**: `update_user_plugin_location` (`main_controller.py:218-221`) and
+- **`sys.path` only grows**: `update_user_plugin_location` (`main_controller.py:224-227`) and
   startup (`main_app.py:122-125`) append the plugin folder and its parent and never remove a
   previous one, so after the folder changes an abandoned folder's module still wins a name clash
   until relaunch. Removing the path is not enough: the old folder's modules stay in `sys.modules`. **S**
 - **Two user tabs' modules may collide by bare name, and the page guard guesses a non-dedicated
   tab's view as `<Name>View`.** Discovery already refuses a view or model file whose name is taken
-  (`main_model.py:333-339`). What remains: a user Controller imports its siblings by bare stem, so a
+  (`main_model.py:335-341`). What remains: a user Controller imports its siblings by bare stem, so a
   module of the same name from another folder may win in `sys.modules` (not reproduced), and
-  `MainView.on_load_analysis_tab_button_click` (`main_view.py:776`) guesses the view name from the
+  `MainView.on_load_analysis_tab_button_click` (`main_view.py:779`) guesses the view name from the
   controller's. Reproduce first; then read each controller's `view:`/`model:` annotations
-  (`typing.get_type_hints`) for the guard's exact page name, falling back to the guess. **M**
+  (`typing.get_type_hints`) for the guard's exact page name, falling back to the guess. More pressing
+  since `0f58b20a`: asking the Analysis menu for a tab that is already open goes to it through the same
+  guess, so for a user tab whose view is named otherwise the click still does nothing visible. **M**
 - **Nothing says which exception a reader raises for malformed input.** A 0-byte file raises
   `ValueError` (five readers) or `NotImplementedError` (the three ABF readers, from `pyabf`); a
   missing sidecar raises `FileNotFoundError` or `OSError`, an emptied one `JSONDecodeError` or
   scipy's `MatReadError`; none hangs (`test_reader_fuzz.py`, which enforces no type). One new type that
   inherits from what each reader raises today is additive; replacing them is 4.0's. Also confirm that
-  `ChimeraReaderVC400` and `ChimeraReaderVC100` raising on a missing sidecar is intended. **M,
-  ruling**
+  `ChimeraReaderVC100` raising on a missing sidecar is intended; for `ChimeraReaderVC400` it is
+  (`DECISIONS.md` 2026-11-19: with no header marker and no companion file there is nothing to read).
+  **M, ruling**
 - **Announce what 4.0 removes.** Each removal in the 4.0 section needs a notice in a 3.x release:
-  owed for anything ruled into 4.0. **S** each
+  owed for anything ruled into 4.0, and none is written yet (no docstring or message in `poriscope/`
+  announces a removal, 2026-12-23). What each needs: the eleven loader getters, a line in each
+  docstring that a failure will raise from 4.0; `close_resources`, the same in its docstring
+  (`BaseDataPlugin`); each compatibility member a 3.x release keeps (the scope dicts on
+  `MetaSubsetTabView`, `event_id_cache_requested`, the three View signals of 3.1's round-trip entry,
+  the old reader exception types), a notice in the release that adds its replacement; a result that
+  will change, a changelog line; `sublevel_starts`, its docstring on `MetaEventFitter`. **S** each
+- **Protein's walkthrough joins the tour (Kyle, 2026-12-23: "put adding a tutorial to protein as a
+  3.4 task").** `MainView.get_expected_next_view` chains the tour as far as Clustering, so Protein,
+  which has its own walkthrough, and Conditioning, which has none, sit outside it; while Protein's
+  runs, `MainView._check_page_switch` refuses every page switch. Add Protein to the chain, with the
+  intro text that omits it ("Walkthrough tidiness", below). `DECISIONS.md` 2026-10-14 accepted this
+  position for contributed tabs only. **S-M**
+- **`WalkthroughStep` is a positional 4-tuple** (`views/widgets/walkthrough_mixin.py:36`), built as
+  90 literals across 7 files. A `NamedTuple` names the fields and still accepts the plain tuples a
+  contributed tab returns at run time; a contributed tab that type-checks plain tuples against the
+  alias would fail its check, which is why this sits with the contract. A dataclass would not accept
+  them at all. **S**
 
 ### Contributor gate
 
 Designed as a set: a pipeline that lets a community-contributed plugin be verified as safe and
 correct to merge with a bounded amount of human review. The conformance suite covers all nine
 data-plugin families (`tests/unit/plugins/conformance/`), `PeakFinder` included; the trust boundary
-is down to the plugin-loader entry above. Block 1 is a pytest suite, so it is the test developer's.
+is down to the plugin-loader entry above. The conformance suite is a pytest suite, so it is the test
+developer's.
 
 - **Should anything enforce that a new fitter fixture shape comes with a check that reads it?**
   Nothing does (`conformance_recipes.rst:100-127`). There are three shapes; `"deep_dip"`, added for
@@ -456,7 +521,7 @@ is down to the plugin-loader entry above. Block 1 is a pytest suite, so it is th
   re-running tests from inside a test. Weigh that against how often a shape is added, and agree not
   to re-add the weaker guard. **Ruling**
 - **Decide how much of the writer/loader override path to document.** It is one paragraph in
-  `conformance_recipes.rst:146-156`, with no worked example; none of the 5 plugins in the four
+  `conformance_recipes.rst:148-156`, with no worked example; none of the 5 plugins in the four
   writer/loader families declares anything beyond its builder's generic parameters. Keep the
   paragraph and close this, or restore the examples. **S, ruling**
 - **A scoped CI gate for `poriscope/plugins/**`.** In `ci-fork-pr.yml` (strict `pre-commit` plus the
@@ -481,10 +546,18 @@ is down to the plugin-loader entry above. Block 1 is a pytest suite, so it is th
   the dict and compare both ways. **S**
 - **Controller-side `call()` is a convention, not a checked invariant (2026-09-17).**
   `check_mvc_boundary.py`'s rule 5 (`plugin_reaches:532`) bans every route to a data plugin *except*
-  `call()`, and nothing distinguishes a Model making a plugin call from a Controller making one: 63
+  `call()`, and nothing distinguishes a Model making a plugin call from a Controller making one: 62
   `self.model.call(...)` sites across the Controllers (49 on 2026-09-24), 0 direct `self.call(...)`,
   18 in the Models. An allowlist of named wiring operations would check it. **S, ruling** (whether
   it is worth doing)
+- **The MVC boundary check does not measure `replay_sequence.py` (2026-12-23).**
+  `check_mvc_boundary.py` finds a layer's modules by file name, and `poriscope/utils/replay_sequence.py`
+  matches neither the Controller suffix nor the directory list, though `ReplaySequence` reads Controller
+  privates, writes to the View and makes plugin calls (`DECISIONS.md` 2026-09-06, whose revisit clause
+  this meets). Name it in the check, or move what it reaches onto the Controller. **S**
+- **`scripts/` is not type-checked (2026-12-23).** The mypy hook covers `poriscope/` only, and
+  `scripts/` holds 21 `# type: ignore` comments. Decide whether the gates' own tooling is held to the
+  gate. **S-M, ruling**
 
 ## 4.0 - the breaking batch
 
@@ -500,14 +573,15 @@ Every break queued, landed together. A saved file's format number may change onl
   `check_same_thread=False` on the two writers' `self.conn` (`SQLiteDBWriter.py:304`,
   `SQLiteEventWriter.py:594`), the quit path routed through the same guard, and "callable from
   another thread" added to the contract (`BaseDataPlugin.py:268`), which breaks a plugin holding
-  thread-bound resources. **M, ruling**
+  thread-bound resources. Part of it is additive and need not wait: a watchdog that names a plugin
+  whose close is still running after some seconds, and an opt-in declaration that a plugin's close is
+  safe from another thread. Only a timeout applied to every plugin needs 4.0. **M, ruling**
 - **Remove what the 3.x releases kept for compatibility**, as each lands: the public scope dicts on
-  `MetaSubsetTabView`, `event_id_cache_requested` and its slot, the old reader exception types.
-- **Make an existing plugin setting optional.** A minor may add a setting that is optional; one that
-  3.0's plugin code reads cannot become `None` without breaking 3.0's reader.
-- **Results that change are a break too.** The owner-held fixes that move a stored number (the
-  PeakFinders' truncated sample index, `Basic_PeakFinder`'s `NaN` current) and a CUSUM port
-  that is not bit-identical wait for here.
+  `MetaSubsetTabView`, `event_id_cache_requested` and its slot, the three View signals 3.1's
+  round-trip entry leaves unused, the old reader exception types. **S** each
+- **Results that change are a break too.** The owner-held fix that moves a stored number
+  (`Basic_PeakFinder`'s `NaN` current) and a CUSUM port that is not bit-identical wait for here. **S**
+  each, with the owner
 - **Rename `sublevel_starts` on `MetaEventFitter`**, if the owner agrees: it holds dicts
   (PeakFinders), tuples (`NoFitter`) and a `HackyList` (`NanoTrees`), never bare start indices. The
   compliance test compares signatures by equality, so every third-party fitter fails until renamed.
@@ -521,27 +595,29 @@ its name and signature.
 
 ### Shell and shared widgets (2026-09-27)
 
-- `MainView` menu table: 10 `addMenu` + `add_plugin_actions` blocks at `main_view.py:450-503`
-  and the one-line `on_load_*` wrappers (`:610-776`).
-- `MainView.get_milestone_step:1472` wraps one getter, `get_analysis_highlight()`, in four lambdas
-  and unwraps it with `[0]` (`:1479-1501`). `populate_plugins_menu:699` mixes building the menu with
-  20 lines of anchor-position arithmetic (`:728-748`).
-- **`MainView`'s navigation state is a QLabel's rendered text.** `get_current_view:1294` returns
-  `self.page_title_label.text()`, and `get_walkthrough_steps:1167`, the sidebar sync (`:1031`) and
-  Replay Actions (`:1311`) key off it. Store the page name in an attribute set in `switch_to_page`.
+- `MainView` menu table: 10 `addMenu` + `add_plugin_actions` blocks at `main_view.py:453-507`
+  and the one-line `on_load_*` wrappers (`:613-779`).
+- `MainView.get_milestone_step:1480` wraps one getter, `get_analysis_highlight()`, in four lambdas
+  and unwraps it with `[0]` (`:1487-1509`). `populate_plugins_menu:702` mixes building the menu with
+  20 lines of anchor-position arithmetic (`:731-749`).
+- **`MainView`'s navigation state is a QLabel's rendered text.** `get_current_view:1302` returns
+  `self.page_title_label.text()`, and `get_walkthrough_steps:1175`, the sidebar sync (`:1039`) and
+  Replay Actions (`:1319`) key off it. Store the page name in an attribute set in `switch_to_page`.
 - `MainController.instantiate_analysis_tab` wires seven tab signals as seven `connect` calls
-  (`main_controller.py:773-795`); `MainView.connect_signals:255` already has the table form.
+  (`main_controller.py:779-801`); `MainView.connect_signals:258` already has the table form.
 - **Deleting from the edit dialog** (`DataPluginController._complete_requested_deletion:226`)
-  re-implements `delete_plugin:643` and posts no "deleted" message to the panel.
+  re-implements `delete_plugin:643` and posts no "deleted" message to the panel. Not
+  behaviour-preserving: the fix adds the missing panel line.
 - `SettingsWindow` rows hand-built as a layout + widget + `add_horizontal_line()` in
   `add_general_tab_contents:504`, `add_advanced_settings_tab_contents:571`,
-  `add_about_tab_contents:669`; two opposite 6-entry log-level dicts at `:772` and `:786`.
+  `add_about_tab_contents:669`; two opposite 6-entry log-level dicts at `:771` and `:785`.
 - **The two multi-select boxes.** `MultiSelectComboBox` and `MultiSelectFilterComboBox` share a base
   (`multiselect_base.py`) but still each carry `updateSelectAllButton`, `selectAllToggle`,
   `getSelectedItems`, `_set_outside_click_filter` and `eventFilter` (`multiselect.py:129-250`,
   `multiselect_filter.py:124-300`), differing only in reading a check state off the item or off an
   embedded `QCheckBox`: move them onto the base with that accessor as its hook. Select-all's
-  three-way branch has two identical arms in both and in `SelectionTree.py:169-186`. An empty
+  three-way branch has two identical arms in both and in `SelectionTree.py:169-186`. The move is
+  behaviour-preserving; the four defects that follow are visible fixes, to land apart from it. An empty
   `MultiSelectComboBox` shows "Deselect All" checked, since `checked == total == 0`. Select-all in
   the filter box emits `selectionChanged` N+1 times; both popup lists hide their scrollbar
   (`multiselect.py:58`, `multiselect_filter.py:63`); `SelectionTree.show_dialog` has no Cancel.
@@ -551,9 +627,12 @@ its name and signature.
   filter picker never got the Linux treatment, and neither container is destroyed with its
   combobox. Reconciling them changes behaviour on a path CI cannot exercise (`DECISIONS.md`
   2026-09-01): needs a Linux check and a manual Windows pass. **M, ruling**
-- `dict_dialog_widget.on_ok:377` dispatches by nested `try/except AttributeError` probing;
-  `init_ui:111` (145 lines) builds its Input File and Output File rows identically but for the
-  picker called (`:133-169`).
+- `dict_dialog_widget.on_ok:399` dispatches by nested `try/except AttributeError` probing;
+  `init_ui:111` (163 lines) builds its Input File and Output File rows identically but for the
+  picker called (`:136-172`). Keep the optional-setting check ahead of the dispatch
+  (`_holds_no_value`, `TestAnOptionalSetting`). Also: `get_input_file` and `get_output_file` wrap
+  `os.path.dirname` in a `try/except Exception: raise` that does nothing, and six `### FIX:`
+  comments narrate old changes.
 - `clustering_settings_widget` builds its column rows three times (`:314`, `:397`, `:525`), and
   `init_ui` restores a preselected config inside one broad `except Exception` (`:211-236`).
 - `icon_menu_widget`/`text_menu_widget`: `emitSignal` identical but for the `"menu"` key
@@ -561,19 +640,18 @@ its name and signature.
   `QPushButton:hover` QSS six times. Share the constants and those methods, not the classes.
 - `FloatRangeLineEdit.set_range` counts decimal places with the same inline expression twice
   (`views/float_range_line_edit.py:143-154`).
-- `TimeRangeValidator.validate` (`time_widget.py:35`) logs 6 to 37 DEBUG records per keystroke
+- `TimeRangeValidator.validate` (`time_widget.py:41`) logs 6 to 37 DEBUG records per keystroke
   through 19 `logger.debug` calls; drop the per-branch ones.
 - **`get_icon` rasterises an SVG at its own small size unless the caller passes `size`**
-  (`configs/utils.py:164-167`; 1 of 20 calls does), blurry on HiDPI; its "cleared on each
-  process start" comment (`:44-47`) is false - nothing clears `poriscope_icons`.
+  (`configs/utils.py:164-167`; 1 of 20 calls does), blurry on HiDPI (passing it is a small visible
+  change); its "cleared on each
+  process start" comment (`:45-48`) is false - nothing clears `poriscope_icons`.
 - **Walkthrough tidiness**: two positioners fight over the card (it jumps from (469,153) to
   (113,194)); closed `StepDialog`s are never deleted (3 after three runs); a `cast()` at
   `walkthrough_mixin.py:146-147` over dead `QDialog` fallbacks at `walkthrough.py:528`, `:535`
-  (remove the fallbacks, then the cast); the intro text (`walkthrough.py:115`) omits Protein, which
+  (remove the fallbacks, then the cast: an inert dialog becomes an exception, a small visible change);
+  the intro text (`walkthrough.py:115`) omits Protein, which
   has a walkthrough.
-- **`WalkthroughStep` is a positional 4-tuple** (`views/widgets/walkthrough_mixin.py:36`), built as
-  90 literals across 7 files. A `NamedTuple` names the fields and still accepts the plain tuples a
-  contributed tab returns; a dataclass would not.
 
 ### Base classes and plugins
 
@@ -581,15 +659,17 @@ its name and signature.
   (`LogDecorator.py:168-176`, `:183-191`). One helper over a module-level latch also retires the
   two `setattr`s `DECISIONS.md` 2026-09-02 keeps.
 - `MetaController.update_tab_actions`' undo walks back through nested `try/except
-  KeyError`/`StopIteration` (`MetaController.py:1041-1079`); `handle_kill_worker:865` nests three
+  KeyError`/`StopIteration` (`MetaController.py:1067-1091`); `handle_kill_worker:889` nests three
   deep; `MetaView.update_progressbar:429` (72 lines) builds its widget inline; `MetaModel`
   repeats `if key not in self.<dict>` four times (`:244-286`).
 - **A plugin whose parent could not be restored is refused with a type error that does not name the
   parent.** The reference resolves to `None` silently (`DataPluginController.py:464-470`) and the
   family's check then says the key "must have as value an object that inherits from MetaReader"
-  (`MetaEventFinder.py:1452-1456`). Say which parent is missing.
-- `MetaEventTabController.update_available_plugins:113` re-implements the base with the Model
-  pushed before the View (`MetaController.py:975` does View first). Only `ConditioningController.py:254`
+  (`MetaEventFinder.py:1452-1456`; `MetaEventFitter`, `MetaWriter` and `MetaDatabaseWriter` raise the
+  same generic message). Say which parent is missing, in `DataPluginController` where the reference
+  resolves, not in the four overridable `_validate_param_types`.
+- `MetaEventTabController.update_available_plugins:114` re-implements the base with the Model
+  pushed before the View (`MetaController.py:999` does View first). Only `ConditioningController.py:254`
   reads `MetaModel.available_plugins`, outside this family, so the override is a debug log: delete
   it, with its line in the class docstring.
 - `MetaEventFinder`: boundary reconciliation is duplicated in `find_events:332-346` and
@@ -602,18 +682,44 @@ its name and signature.
 - `MetaReader._get_file_index:863` ends its scan by catching `IndexError` (`:879`);
   `bisect_right`, clamped at 0, says what it means.
 - `MetaDatabaseLoader`: the experiment/channel scope clause is hand-built three times
-  (`:511`, `:1201`, `:1306`, only the last alias-qualified), and
-  `export_subset_to_csv:564` repeats validate/query/raise five times (`:600-642`).
+  (`:525`, `:1216`, `:1321`, only the last alias-qualified), and
+  `export_subset_to_csv:578` repeats validate/query/raise five times (`:614-656`).
 - **The metadata query's table aliases are only half parameterised.**
-  `MetaDatabaseLoader.py:1149-1159` builds an alias map that feeds the projection and the WHERE
-  qualification, but the JOIN hardcodes `e.id = s.event_db_id` (`:1239`) and `experiments exp`
-  (`:1243`), and `_build_subset_events_query` (`:492-503`) hardcodes the whole join. Renaming the
+  `MetaDatabaseLoader.py:1164-1174` builds an alias map that feeds the projection and the WHERE
+  qualification, but the JOIN hardcodes `e.id = s.event_db_id` (`:1254`) and `experiments exp`
+  (`:1258`), and `_build_subset_events_query` (`:515-517`) hardcodes the whole join. Renaming the
   `sublevels` alias emits invalid SQL. Latent: nothing changes the aliases today.
 - **37 hand-rolled `sqlite3.connect`/`finally` blocks** across the four SQLite plugins.
   `MetaWriter._commit_events:367` threads an abort flag through four `try` levels;
   `MetaDatabaseWriter.write_events:103` nests `lookahead_generator` (`:117`), repeats
   try/`close_resources`/log/raise for its setup steps, and its `index = 0` (`:178`) is dead -
   `:192` reassigns it before any read. **M**
+- **Four error arms keep no traceback (2026-12-23).** The `except Exception` arms `ec12663f` added for
+  a failed event read (`MetadataController.build_all_points_histogram`, `build_event_overlay`,
+  `ProteinController.update_individual_distribution`, `update_ensemble_distribution`) wrap the whole
+  Model reduction and log whatever it raises at WARNING as one line, so a defect in the Model's own
+  arithmetic would leave no trace. Pass `exc_info=True`. **S**
+- **A tab built without its plugin list raises on the first Add click.**
+  `MetaView.handle_add_triggered` calls `.get` on `available_subclasses`, which
+  `set_available_subclasses` accepts as `None` (the `MetaController` default) under a
+  `# type: ignore[union-attr]` whose comment says "flagged for human review". The app always passes
+  it; a script, a test or a contributed tab may not. Treat `None` as empty. **S**
+- **`ClusteringView` changes two process-wide settings on import** (`ClusteringView.py:59-64`): it
+  sets `OMP_NUM_THREADS=2` on Windows and ignores every scikit-learn `FutureWarning`. Kyle,
+  2026-12-23: "these make a warning go away (or did, in earlier versions) and may not be necessary any
+  more", citing
+  <https://stackoverflow.com/questions/79657196/why-does-sklearn-gaussianmixtures-spawn-a-cmd-window-when-run-from-idle>.
+  Check whether each still does anything with the pinned scikit-learn; scope the filter to the
+  clustering calls or drop both. The filter also hides the deprecation notices `DECISIONS.md`
+  2026-10-05 relied on. **S**
+- **`NoFitter` and `CUSUM` silence every `RuntimeWarning` over their sublevel computation**
+  (`NoFitter._populate_sublevel_metadata`, `CUSUM._populate_sublevel_metadata`), so an empty slice
+  would be stored as `NaN` unseen, the defect recorded below for `Basic_PeakFinder`. CUSUM's own
+  comment says its slices are never empty; whether NoFitter's can be was not checked. Narrow or
+  remove the suppression; refusing such an event would change results, which is 4.0's. **S**
+- `wavelet_filter.c:48` carries a TODO about making "the 4" a parameter; no 4 is left, since the
+  decomposition depth is computed from the length. A depth setting on `WaveletFilter` would be an
+  addition; a changed default would move results.
 
 ### Tests
 
@@ -628,7 +734,8 @@ Test-suite work is the test developer's by default.
   them. **S-M**
 - **`EventWorker`/`MetaModel`'s worker lifecycle is thinly tested.**
   `test_meta_model_generators.py` covers a refused second request and report-before-finish.
-  `Worker.process_generator` has no test, and `MetaModel.stop_workers` is only ever a mock. Scenarios
+  `Worker.process_generator` has no test, and `MetaModel.stop_workers` runs in every flow test's
+  teardown with nothing asserting on it. Scenarios
   worth encoding:
   - *Generator failure*: happy path, mid-run `TypeError`, abort, empty generator.
   - *Worker cleanup*: two independent runs to completion, each popped from
@@ -649,12 +756,18 @@ Test-suite work is the test developer's by default.
   failing when it counts none (`DECISIONS.md` 2026-11-17).
   `test_peak_finder.py::test_two_channels_fitted_together_each_get_their_own_report` took 4.8 s
   serial and 6.3 s under 2 workers (2026-11-17) against its 5 s budget. **M**
-- **Mocks are almost all unspecced**: 700 bare `Mock()`/`MagicMock()` and 245 more with arguments
+- **Mocks are almost all unspecced**: 709 bare `Mock()`/`MagicMock()` and 257 more with arguments
   but no spec, against 23 `spec`/`autospec`/`spec_set`. Adopt specs one fixture file at a time,
   controllers and views first.
 - **The real-data tier runs on one machine.** The recordings `test_real_recordings.py` and the manual
-  checks read are on the first machine only, so the tier skips everywhere else; owed since 2026-10-06
-  is a data package that travels with the work (Kyle).
+  checks read are on the first machine only, so the tier skips everywhere else. A data package that
+  travels with the work was owed from 2026-10-06; Kyle, 2026-12-23: "No, leave it out for now".
+- **Tests that cannot fail, or that drive what no click reaches (2026-12-23, by reading).** Three
+  Protein tests `pytest.skip` when the product returns nothing, although their inputs are seeded; a
+  raw-data pipeline test swallows a failing `get_samplerate` and carries on at 5 MHz; the `ticked=[]`
+  case of the filter-pencil test (`test_metadata_view.py`) and Event Analysis's Commit-with-no-channel
+  test call handlers behind buttons that are disabled in that state; and `test_plugin_compliance.py`
+  keeps a `TypeError` retry for an `include_extras` that every supported Python has.
 - **A root `__init__.py`** has been tracked since the initial commit; harmless only while `tests/`
   has none. **S**
 - **The scripting-guide test runs the shared checkout's code in a clean copy (by reading).**
@@ -676,7 +789,7 @@ Test-suite work is the test developer's by default.
 - **`docs/source/_templates/layout.html` is a leftover debug template**: a "TEMPLATE WORKS" banner
   over the content block, unchanged since the first commit, which the furo theme never renders.
   Delete it with what only feeds it, `release_date` and `html_context` in `docs/source/conf.py`
-  (`:56`, `:184`), and `templates_path` (`:175`) if the folder is then empty; the `-W` docs build
+  (`:56`, `:184`) and the `VERSION_DATE` import they read, and `templates_path` (`:175`) if the folder is then empty; the `-W` docs build
   is the check. **S**
 
 ## Unscheduled - a ruling on whether, before a release
@@ -684,17 +797,18 @@ Test-suite work is the test developer's by default.
 - **No accessibility work**: no accessible names, `QShortcut`s, mnemonics or tab order
   anywhere in `poriscope/`; sidebar colours hardcoded (`icon_menu_widget.py:81-89`,
   `text_menu_widget.py:80-89`); Windows-only fonts hardcoded 7 times. **M-L, ruling** (the scope)
-- **The 194 `except Exception` handlers are inconsistent about what they leave behind** - some leave
+- **The 193 `except Exception` handlers are inconsistent about what they leave behind** - some leave
   the UI partially updated. Too broad to work as one entry: name the sites that matter, or drop it.
 - **Split `DECISIONS.md` into active and archive**, so a session loads only the decisions that still
-  apply (45.7k words on 2026-12-22, 51.2k before the 2026-11-16 trim). The archive must stay
+  apply (47.8k words on 2026-12-23, 51.2k before the 2026-11-16 trim). The archive must stay
   greppable. **M, ruling** (what counts as active)
 - **Coverage cannot see QThread code** (no `.coveragerc`, no `concurrency`), so `EventWorker` (51%)
   and the writers (60-69%) read lower than they are. Nothing consumes coverage since 2026-09-23.
-- **Are the Conditioning `Cond PSD Pos` recordings really 500 kHz (2026-11-11)?** All 71 are named
-  `PSD-100000_1_500000Hz` and are 12,800,000 bytes, the size of the 10 kHz files. At 500 kHz a
-  recording is 0.2 s with 5 Hz bins, so the 1-30 Hz fit uses 6 bins and extrapolates to 1 Hz. No
-  answer is recorded; Kyle to ask the lab. The loader's `Sampling Rate` setting covers a mislabelled file.
+- **Which Protein fit is right on long events is unmeasured (2026-11-20).** On
+  `Ub_250mV_0p2MPa_CUSUM_A1` the histogram fit and a mixture model disagree on 54 events over 150
+  samples, and `DECISIONS.md` 2026-11-20 leaves it to a study nobody has planned: synthetic events with
+  planted levels, filtered as the lab's data is, would say which is closer, and a BIC gate could then
+  follow the length check. **M, ruling** (whether it is wanted)
 
 ## Watching - nothing to do unless it happens
 
@@ -710,9 +824,11 @@ Test-suite work is the test developer's by default.
 
 The logic in `PeakFinder.py` and `Basic_PeakFinder.py` belongs to another developer, who is
 active. Docstring, signature and type-hint changes there are in scope (both are fully annotated,
-with zero pydoclint violations); logic changes are not, even when annotating surfaces a real bug:
-write the honest annotation, mark the defect with a narrow `# type: ignore` and a `NOTE:` at the
-site, record it here, and leave the fix to the owner. Consult them before any `MetaEventFitter`
+with zero pydoclint violations). A logic change there needs Kyle's approval, and the owner is told:
+as `85c8246a` and the rounding fix of 2026-12-23 were. Kyle, 2026-12-23: the owner has "no present
+branch in play so we can make changes without issue until after 3.0"; after the tag, ask again.
+Without that approval, write the honest annotation, mark the defect with a narrow `# type: ignore`
+and a `NOTE:` at the site, record it here, and leave the fix to the owner. Consult them before any `MetaEventFitter`
 signature change, which moves both PeakFinders in lockstep. `NanoTrees.py` is not owner-held (its
 co-author has left; `CODEOWNERS` gives it to `@shadowk29` with the rest of `eventfitters/`) and is
 no longer a deprecation candidate: it stays, and may be rescued (Kyle, 2026-11-18). Fixing it is
@@ -720,13 +836,9 @@ permitted; a fix that moves a stored number is still a break.
 
 ### Fitter plugin defects
 
-- **Both PeakFinders truncate a microsecond time to a sample index** (`int(... * samplerate * 1e-6)`
-  at `PeakFinder.py:1919-1922` and `:1950-1956`, `Basic_PeakFinder.py:1070-1075`), which floating
-  point can put one sample early: 7 samples at 3 MHz multiply back to 6.9999 (2026-10-09). The tabs'
-  identical conversions round since 3.0. Rounding moves a stored level by up to one sample: 4.0.
 - **`Basic_PeakFinder.find_mode_blockage_level` guards two of its three Optional parameters.** The
-  body (`:1231`) handles `data is None` and `baseline_std is None`, then uses `baseline_mean`,
-  equally `Optional[float]`, unguarded at `:1282` and `:1290` (the second carries no marker).
+  body (`:1234`) handles `data is None` and `baseline_std is None`, then uses `baseline_mean`,
+  equally `Optional[float]`, unguarded at `:1285` and `:1292` (the second carries no marker).
   PeakFinder's raises.
 - **`Basic_PeakFinder._populate_event_metadata` can put `None` into event metadata** (`:1068`,
   `:1083`), whose declared value type is `Union[int, float, str, bool]`. A `None` reaching the
@@ -742,8 +854,12 @@ permitted; a fix that moves a stored number is still a break.
   134 `RuntimeWarning`s that conformance cannot see, since no check asserts finiteness. Writing a
   number there changes results: 4.0.
 - **`NanoTrees._DNA` slices with two unguarded `Optional[int]` paddings** (`NanoTrees.py:571`), so
-  the negation raises `TypeError` for any event loader supplying neither. It has no live caller - the
-  only call site is commented out (`:660`).
+  the negation raises `TypeError` for any event loader supplying neither, and a `padding_after` of 0
+  takes the whole array as the tail. It has no live caller - the only call site is commented out
+  (`:660`).
+- **`NanoTrees.SingleSublevel.__init__` stores `Optional` `end` and `height` in attributes declared
+  `int` and `float`** under two bare `# type: ignore` comments (`NanoTrees.py:62-63`); every reader
+  trusts them. Declare them `Optional` and guard the reads, or require both arguments. **S**
 - **`NanoTrees._locate_sublevel_transitions` overwrites both baseline arguments** (`:655-656`),
   recomputing them from `data[:padding_before]` and discarding what the loader passed. Possibly
   deliberate, but the two parameters are inert and the docstring's promise to handle `None` is met by
@@ -753,14 +869,16 @@ permitted; a fix that moves a stored number is still a break.
 ### Open against the PeakFinder integration
 
 - **The direction classifier's plot drops the outer tails.** `_classify_translocation_direction`
-  fits a trimmed 5-95% core (`PeakFinder.py:4207`; `DIRECTION_FIT_PERCENTILES`, `:182`), and its plot
-  (`:4339-4418`) `np.histogram`s the full array against the core's bins, which silently discards about
-  the outer 10%. The other two classifiers fit the full data (`:3060`, `:3664`) and bin plots against
-  the fit's histogram (`_histogram_for_fit:6078`), so they no longer cut off.
+  fits a trimmed 5-95% core (`PeakFinder.py:4216`; `DIRECTION_FIT_PERCENTILES`, `:182`), and its plot
+  (`:4348-4427`) `np.histogram`s the full array against the core's bins, which silently discards about
+  the outer 10%. The other two classifiers fit the full data (`:3069`, `:3673`) and bin plots against
+  the fit's histogram (`_histogram_for_fit:6087`), so they no longer cut off.
 - **`feature/peakfinder_EM` is neither merged nor recorded.** A local branch only (its remote is
-  gone): 6 commits by the owner, 2026-08-28 to 08-31, adding a Student-t EM fit and a 2-D
-  prominence-by-width classifier, 3,027 lines of `PeakFinder.py` changed against a base 32 `develop`
-  commits old. Ask whether it is abandoned or pending; it reworks the plotting the entry above names.
+  gone): 4 commits by the owner and 2 automatic style fixes, 2026-08-28 to 08-31, adding a Student-t EM
+  fit and a 2-D prominence-by-width classifier, 3,027 lines of `PeakFinder.py` changed against a base
+  from before `v2.0.2`, about 1,200 `develop` commits back, so merging it now is a re-port. Kyle,
+  2026-12-23: no branch of the owner's is in play at present. It reworks the plotting the entry above
+  names.
 - **Three questions the records leave open** (2026-11-18): the Protein and PeakFinder double-Gaussian
   fits, shared by copy, now bound sigma differently (a quarter bin and half a bin); the prominence
   log-scale fit was to be revisited on the first real dataset (`PROMINENCE_FIT_LOG_SCALE`,

@@ -155,6 +155,9 @@ the filter cutoff and sample rate is not possible: the database does not record 
 **Revisit if** synthetic events with known levels, filtered the way the lab's data is, show which of
 the two fits is closer on long events; B could then follow A.
 
+*Noted 2026-12-23: the study this clause waits on is queued in `future_fixes.md`, Unscheduled, as a
+ruling on whether it is wanted.*
+
 ---
 
 ## 2026-11-19 - Database loaders raise on a failed query
@@ -573,6 +576,9 @@ budget in one run and within it in the runs around it, with no change to it (Car
 
 **Revisit if** the size check warns on runs with no real change.
 
+*Noted 2026-12-23: `tests/test_duration_baseline.json` has not been built, so only `--time-budget`
+runs on CI and the size check has never run; building it is queued (`future_fixes.md`, Tests).*
+
 ---
 
 ## 2026-11-17 - A test that leaves a QThread running fails at teardown
@@ -802,6 +808,12 @@ conditioning flow.
 
 **Revisit if** a test legitimately needs a window to outlive it (none does today): give it a
 session fixture that owns the window, not an exemption in the guard.
+
+*Amended 2026-12-23 (Kyle): "Qt cleanup belongs wherever it will ensure that we are not piling up
+incremental slowdowns as the test suite grows, which has caused problems twice already." So: a new
+cleanup goes in the root conftest, where it covers every directory; the views conftest's own pass,
+kept above, stays until a measurement shows it can be folded into the root fixture at no cost in
+time. `CLAUDE.md` said "never in one directory's conftest" and now says this.*
 
 ---
 
@@ -1105,6 +1117,10 @@ already one of its mode (`ProteinController._start_figure`), so a replay records
 
 **Revisit** if Protein gains Undo, or when session restore's Go back resets a Protein tab: it must clear both modes' figures and fits.
 
+*Met in part (noted 2026-12-23): Go back resets a Protein tab through
+`ProteinController.clear_for_replay`, which clears both modes' figures and fits (2026-10-17). Still
+open if Protein gains Undo.*
+
 ---
 
 ## 2026-10-29 - The `event_id` question is asked on the click, never during a replay
@@ -1216,6 +1232,10 @@ which Plot Events sets to the event grid.
 **Why.** A fitter reads only its own loader, so the selection never changes what a fit computes (`MetaEventFitter.fit_events` uses `self.eventloader`, `:558`, `:570`, `:587`; `DECISIONS.md` 2026-10-20), and `fit_channel` never reads a loader. The check guards what the user is looking at against what the fitter reads, so a recorded loader could only repeat it with the old selection and would not change what runs. `plot_events` does carry the loader because a plot reads the selected loader's events.
 
 **Revisit if** a replayed entry can run a fit under a fitter key whose fitter now sits on a different loader than when it was recorded: the replay would then fit a file the original did not. The Edit dialog cannot cause it, because it disables the source-plugin dropdown when editing (`DataPluginController.edit_plugin` passes `editable_source_plugins=False`, read in `DictDialog.init_ui`). Deleting the fitter and creating another under the same key can; deleting a plugin is meant to drop the recorded entries that name it, which closes it once that is built. If it is not, record the fitter's loader and refuse on replay when it differs.
+
+*Closed 2026-11-09 (noted 2026-12-23): deleting or editing a plugin drops the recorded entries that
+name it and its dependents' (`MetaController.rewrite_plugin_entries`), so a key cannot be reused under
+a recorded fit; no loader is recorded.*
 
 ---
 
@@ -1554,6 +1574,11 @@ Assisted.
 (today only the Metadata and Protein tabs do). Then carry the mode and name in one small value passed
 unchanged, so the next addition does not change every signal again.
 
+*Amended 2026-12-23: five of the seven signals went when the overlay and the Protein plots became
+recorded Controller actions (2026-10-28, 2026-10-29), which take the selected filters as
+`filters: Dict[str, str]`, name to SQL. `event_id_cache_requested` and `csv_subset_export_requested`
+still carry the name as a trailing `str`.*
+
 ---
 
 ## 2026-10-14 - The milestone guard names a non-dedicated tab's page as `<Name>View`; no `view_class` declaration
@@ -1598,6 +1623,9 @@ and Alt+F4 closes the app. Documented in `adding_walkthrough.rst`.
 would leave the block on, but no user route reaches it, so it is not queued.
 
 **Revisit.** If contributors need a walkthrough that continues into another tab.
+
+*Amended 2026-12-23 (Kyle): Protein, a shipped tab with its own walkthrough, was in the same position
+and is to join the tour; queued for 3.4 in `future_fixes.md`.*
 
 ---
 
@@ -1858,6 +1886,10 @@ returning to abstract, so the four empty overrides stay deleted. Pinned in
 
 **Revisit if** a cross-channel classifier is ever wanted on purpose; it would be a new,
 explicitly named step, not a change to these per-channel ones.
+
+*Amended 2026-12-22: a channel's stores are also dropped as a new fit of it starts
+(`PeakFinder._pre_process_events`, `85c8246a`), so a refit on the same fitter reports only its own
+results.*
 
 ---
 
@@ -2882,6 +2914,11 @@ silent no-op. *`close_resources` was made a concrete no-op in 3.0 (see "Decision
 **Revisit if** a sub-family grows past three members, which is when an intermediate base
 starts paying for itself.
 
+*Amended 2026-12-23: `reset_channel` is a concrete no-op on `MetaFilter` (since 3.0, `71aa17c3`),
+`MetaConditioningLoader` (`df44a11c`) and `MetaEventLoader` (always), and concrete with real work on
+`MetaEventFinder` and `MetaEventFitter`. It stays abstract on the reader, writer and database bases,
+where a plugin can hold a file. See 2026-09-22, "Decisions C and D amended".*
+
 ---
 
 ## 2026-09-19 - A refusal is explained once, by whoever refused it
@@ -3034,6 +3071,10 @@ tabs have no events table to query and no filter file to write.
 
 **Revisit** if a third tab becomes database-backed, which would make the base's membership
 a question rather than a pair.
+
+*Corrected 2026-12-23: Clustering also queries the database (`load_metadata`) and was outside the base
+from the start; what it lacks is the named filter file. Its place relative to the base is queued in
+`future_fixes.md` 3.3, "Clustering has no named-filter layer".*
 
 ---
 
@@ -3583,6 +3624,9 @@ in `future_fixes.md`, and Step 4a's commit 6 is where Protein's branch moves.
 **Revisit if** raw filters are dropped from the metadata tab entirely, which would make both
 the bypass and the queued gap moot.
 
+*Closed 2026-10-16 (noted 2026-12-23): raw filters run as whole queries on both tabs (see 2026-09-14
+and 2026-10-16), so the queued gap is gone.*
+
 ---
 
 ## 2026-09-08 - `_rebuild_event_id_cache` merges to ProteinView's copy, with the guards reordered
@@ -3660,6 +3704,11 @@ avoid a dependency that is correct.
 **Revisit if** a `views/widgets/` module ever needs something from `poriscope/utils/`, which
 would close the cycle.
 
+*Met 2026-09-20 (noted 2026-12-23): `multiselect_base.py` imports `poriscope.utils.QObjectABCMeta`, and
+four widgets import `LogDecorator`. Both are leaf modules that import nothing from `poriscope`, so
+there is no cycle. What has to hold is that a `poriscope/utils` module a widget imports never imports
+`views/widgets`.*
+
 ---
 
 ## 2026-09-06 - Step 3b's shared bases are named `MetaSubsetTab*`, not `MetaDatabaseTab*`
@@ -3696,6 +3745,11 @@ purpose). The script's docstring carries the detail and the measurements.
 **Revisit if** a View- or Controller-layer module is added under a name that matches neither
 test. `measure()` raises on an empty layer, but a single unclassified module is silently
 unmeasured - which is the one weakness a derived scan has that a list does not.
+
+*Met 2026-11-05 (noted 2026-12-23): `poriscope/utils/replay_sequence.py` is Controller-layer code (it
+reads Controller privates, writes to the View and makes plugin calls) under a name neither test
+matches, so `check_mvc_boundary.py` does not measure it. Queued in `future_fixes.md`, contributor
+gate.*
 
 ---
 
@@ -3952,6 +4006,9 @@ actual final state.
 - Anyone consolidates `_initialize_database` and `_write_data` onto a single connection -
   re-check whether the race actually closes (it narrows the window but a background-thread
   write is still async relative to a polling test) before relying on it.
+
+*Met 2026-11-03 (noted 2026-12-23): `MetaModel.run_finished` (`282f4c0f`) fires when a run's worker
+ends. The writer tests still poll the file; switching them is the test developer's.*
 
 ---
 
@@ -4515,6 +4572,9 @@ needs checking that the writer tolerates a row missing a declared key.
 **Revisit if** a third-party plugin ecosystem exists, or someone wants `NOT NULL`
 constraints on those columns.
 
+*Noted 2026-12-23: there are six now (`translocation_confidence` and `bound_star` joined the four),
+and a seventh of the same kind in the direction classifier; the reasoning covers them.*
+
 ---
 
 ## 2026-08-25 - Do not consolidate the double-Gaussian fits (RESOLVED)
@@ -4531,6 +4591,10 @@ because the two live in different plugin families with no common base; folding t
 one helper is a further step, not a blocker. The port keeps only the convergence checks and
 drops the perr, t-test and amplitude-ratio rejections on purpose, so the fit's failure rate
 stays observable.
+
+*Noted 2026-12-23: the Protein copy has been `ProteinModel._fit_double_gaussian` since 2026-09-13, and
+the two copies diverged on 2026-11-18 (Protein bounds a component at a quarter bin, PeakFinder at half
+a bin); that question is queued under Owner-held in `future_fixes.md`.*
 
 ---
 
