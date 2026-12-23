@@ -15,7 +15,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import QLocale
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -607,6 +607,113 @@ class TestAnOptionalSetting(DictDialogTestCase):
         dlg.entrywidgets["Size"].setText("")
 
         self.assertFalse(dlg.ok_button.isEnabled())
+
+
+class TestAnOptionalSettingThatIsNotANumber(DictDialogTestCase):
+    """
+    The same holds for a yes/no, a text and a choice setting.
+
+    One with no value opens, shows as having none, stays empty through OK and takes a
+    value when given one. A later release cannot change the dialog that opens its
+    session here, so whatever kind of optional setting it adds has to survive an edit.
+    """
+
+    def saved(self, dlg, key):
+        dlg.on_ok()
+        result, _ = dlg.get_result()
+        return result[key]["Value"]
+
+    def test_an_optional_yes_no_with_no_value_opens_and_stays_empty(self):
+        dlg = self.build(params(Flag={"Type": bool, "Value": None, "Optional": True}))
+        dlg.check_validity()
+
+        self.assertTrue(dlg.ok_button.isEnabled())
+        self.assertIsNone(self.saved(dlg, "Flag"))
+
+    def test_an_optional_yes_no_that_is_ticked_or_cleared_is_read_as_that(self):
+        for state, expected in (
+            (Qt.CheckState.Checked, True),
+            (Qt.CheckState.Unchecked, False),
+        ):
+            with self.subTest(state=state):
+                dlg = self.build(
+                    params(Flag={"Type": bool, "Value": None, "Optional": True})
+                )
+                dlg.entrywidgets["Flag"].setCheckState(state)
+
+                self.assertIs(self.saved(dlg, "Flag"), expected)
+
+    def test_an_optional_yes_no_that_holds_a_value_opens_showing_it(self):
+        dlg = self.build(params(Flag={"Type": bool, "Value": True, "Optional": True}))
+
+        self.assertIs(self.saved(dlg, "Flag"), True)
+
+    def test_an_optional_text_left_empty_is_no_value_rather_than_empty_text(self):
+        dlg = self.build(params(Label={"Type": str, "Value": None, "Optional": True}))
+
+        self.assertIsNone(self.saved(dlg, "Label"))
+
+    def test_an_optional_text_that_is_filled_in_is_read(self):
+        dlg = self.build(params(Label={"Type": str, "Value": None, "Optional": True}))
+        dlg.entrywidgets["Label"].setText("pore 7")
+
+        self.assertEqual(self.saved(dlg, "Label"), "pore 7")
+
+    def test_an_optional_choice_with_no_value_shows_none_and_stays_empty(self):
+        dlg = self.build(
+            params(
+                Mode={
+                    "Type": str,
+                    "Value": None,
+                    "Optional": True,
+                    "Options": ["fast", "exact"],
+                }
+            )
+        )
+
+        self.assertEqual(dlg.entrywidgets["Mode"].currentText(), "")
+        self.assertIsNone(self.saved(dlg, "Mode"))
+
+    def test_an_optional_choice_that_is_made_is_read_with_its_type(self):
+        dlg = self.build(
+            params(
+                Order={
+                    "Type": int,
+                    "Value": None,
+                    "Optional": True,
+                    "Options": [2, 4, 8],
+                }
+            )
+        )
+        dlg.entrywidgets["Order"].setCurrentText("4")
+
+        self.assertEqual(self.saved(dlg, "Order"), 4)
+
+    def test_an_optional_choice_that_holds_a_value_opens_showing_it(self):
+        dlg = self.build(
+            params(
+                Mode={
+                    "Type": str,
+                    "Value": "exact",
+                    "Optional": True,
+                    "Options": ["fast", "exact"],
+                }
+            )
+        )
+
+        self.assertEqual(self.saved(dlg, "Mode"), "exact")
+
+    def test_a_text_that_is_not_optional_left_empty_is_still_empty_text(self):
+        dlg = self.build(params(Label={"Type": str, "Value": None}))
+
+        self.assertEqual(self.saved(dlg, "Label"), "")
+
+    def test_a_choice_that_is_not_optional_still_starts_on_its_first_option(self):
+        dlg = self.build(
+            params(Mode={"Type": str, "Value": None, "Options": ["fast", "exact"]})
+        )
+
+        self.assertEqual(self.saved(dlg, "Mode"), "fast")
 
 
 if __name__ == "__main__":

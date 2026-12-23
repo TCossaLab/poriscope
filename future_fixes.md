@@ -393,7 +393,8 @@ contribution, and the notice for what 4.0 removes.
 
 - **No plugin can declare an optional setting yet.** 3.0's validator accepts `Value: None` for a
   setting carrying `"Optional": True` (`BaseDataPlugin._validate_param_ranges`), so a minor may add
-  one as a new setting, and 3.0's settings dialog lets an optional number stay empty. Still to do:
+  one as a new setting, and 3.0's settings dialog lets an optional number, yes/no, text or choice
+  stay empty. Still to do:
   the schema check (`settings_schema.py`) does not know the flag. A setting 3.0's plugin code reads
   cannot become optional before 4.0. **S**
 - **`_validate_param_types` accepts only the exact type** (`BaseDataPlugin.py:582-587`): at apply

@@ -283,6 +283,11 @@ and counted with the entries that were not restored.
 from a later release could not have any setting changed without a value being invented for it;
 found in the release manual pass. It had to be in 3.0.0, since a later minor cannot change the
 dialog that opens its session there.*
+*Amended 2026-12-23 (Kyle): the same for an `Optional` yes/no, text or choice setting. An empty
+yes/no raised `TypeError` as the dialog was built, an empty text was saved as `""` and an empty
+choice as its first option; found by the pre-release plan audit. A box's third state, an empty
+text and an empty first entry now each mean no value (`DictDialog._holds_no_value`), so a minor
+may add an optional setting of any of the kinds the dialog edits.*
 
 **Accepted.** An unknown key in a tab's or a plugin's session entry loads, but 3.0 does not write
 it back to its autosave. A later minor's per-tab state is lost if its session is opened in 3.0 and

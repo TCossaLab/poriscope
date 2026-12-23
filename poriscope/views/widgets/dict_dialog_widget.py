@@ -38,7 +38,7 @@ import re
 import sys  ### FIX: Imported sys to check the operating system
 from typing import Any, Dict, Optional, Set, Tuple
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -187,6 +187,10 @@ class DictDialog(QDialog):
                 val_type = val.get("Type")
                 if val.get("Options") is not None and val_type is not bool:
                     self.entrywidgets[key] = QComboBox(self)
+                    if val.get("Optional") is True:
+                        # An empty first entry stands for "no value".
+                        self.entrywidgets[key].addItem("")
+                        self._optional.add(key)
                     self.entrywidgets[key].addItems(
                         [str(v) for v in val.get("Options")]
                     )
@@ -211,9 +215,20 @@ class DictDialog(QDialog):
                     self.entrywidgets[key] = QLineEdit()
                     if val.get("Value") is not None:
                         self.entrywidgets[key].setText(str(val.get("Value")))
+                    if val.get("Optional") is True:
+                        self._optional.add(key)
                 elif val.get("Type") is bool:
                     self.entrywidgets[key] = QCheckBox()
-                    self.entrywidgets[key].setChecked(val.get("Value"))
+                    if val.get("Optional") is True:
+                        # The third state of the box stands for "no value".
+                        self.entrywidgets[key].setTristate(True)
+                        self._optional.add(key)
+                    if key in self._optional and val.get("Value") is None:
+                        self.entrywidgets[key].setCheckState(
+                            Qt.CheckState.PartiallyChecked
+                        )
+                    else:
+                        self.entrywidgets[key].setChecked(val.get("Value"))
                 else:
                     # A type this dialog has no field for, which a session saved by a
                     # later release can hold. Shown so it is not silently dropped,
@@ -385,7 +400,7 @@ class DictDialog(QDialog):
         for key in self.params:
             if key in self._read_only:
                 continue
-            if key in self._optional and self.entrywidgets[key].text() == "":
+            if key in self._optional and self._holds_no_value(self.entrywidgets[key]):
                 self.params[key]["Value"] = None
                 continue
             if key not in ["Input File", "Output File", "Folder"]:
@@ -405,6 +420,21 @@ class DictDialog(QDialog):
 
         self._result = (self.params, self.name_entry.text())
         self.accept()
+
+    def _holds_no_value(self, widget: QWidget) -> bool:
+        """
+        Whether an optional setting's field shows no value.
+
+        :param widget: the field of a setting carrying ``"Optional": True``
+        :type widget: QWidget
+        :return: True for a box in its third state, the empty first entry of a choice, or an empty text field
+        :rtype: bool
+        """
+        if isinstance(widget, QCheckBox):
+            return widget.checkState() == Qt.CheckState.PartiallyChecked
+        if isinstance(widget, QComboBox):
+            return widget.currentText() == ""
+        return isinstance(widget, QLineEdit) and widget.text() == ""
 
     @log(logger=logger)
     def on_cancel(self) -> None:
