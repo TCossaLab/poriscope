@@ -663,7 +663,7 @@ class MainView(QMainWindow, WalkthroughMixin):
 
     @log(logger=logger)
     def on_load_filter_button_click(self, subclass: str) -> None:
-        self.logger.info("Loading filter {subclass}")
+        self.logger.info(f"Loading filter {subclass}")
         self.instantiate_plugin.emit("MetaFilter", subclass)
 
     @log(logger=logger)
