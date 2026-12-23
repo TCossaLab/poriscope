@@ -7,7 +7,7 @@ carry a realistic rise time, drive each fitter through the real loader, and comp
 it reports - sublevel current, blockage, duration and the level count - with what was
 planted, event by event and sublevel by sublevel.
 
-The bounds are the 2.1 tolerance policy (ruling A, re-measured on filtered data on
+The bounds are the 3.0 tolerance policy (ruling A, re-measured on filtered data on
 2026-10-05): fixtures Bessel-filtered at 100 kHz with Rise Time 16 µs, CUSUM step 100 pA and
 ClassicCUSUM step 10 σ; current and blockage within 1.0 σ of the stored (post-filter) sigma
 at 83-sample steps and 2.0 σ at 40-sample steps; duration within 2 samples at 15 pA drawn

@@ -184,8 +184,8 @@ class ProteinView(MetaSubsetTabView):
             "individual"  # default mode; toggled by Individual/Ensemble buttons
         )
 
-        # Heterogeneous by design: _plot_all_points_histogram appends (x, y)
-        # tuples rather than plain arrays. Flagged for review.
+        # Holds one (bin centres, counts) tuple per dataset, appended by
+        # _plot_all_points_histogram.
         self.hist_data: List[Any] = []
         self.hist_labels: List[Optional[str]] = []
         self.current_sql_filter = None
@@ -513,7 +513,7 @@ class ProteinView(MetaSubsetTabView):
         """
         Canonical figure reset for the event figure.
 
-        :param axis_type: Unused, kept for interface compatibility.
+        :param axis_type: Unused.
         :type axis_type: str
         :param create_default_axes: Whether to recreate a default axes after clearing
                                     the figure. If False, the figure is left without axes.

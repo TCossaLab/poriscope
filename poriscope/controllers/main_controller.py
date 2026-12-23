@@ -162,7 +162,7 @@ class MainController(QObject):
         Backs the Analysis -> Abort Analysis menu item, which previously emitted a
         signal that was connected to nothing and named a single hard-coded tab, so
         it never aborted anything. Each tab reports its own outcome on the display
-        panel, so nothing is emitted here.
+        panel, so nothing is emitted here unless no tab is open, which is said there.
         """
         if not self.analysis_tabs:
             self.logger.info("Abort requested with no analysis tabs instantiated.")

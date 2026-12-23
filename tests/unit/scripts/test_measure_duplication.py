@@ -478,10 +478,11 @@ class TestFamilyLists:
         """
         PeakFinder, Basic_PeakFinder and NanoTrees are deliberately absent.
 
-        Their logic is another developer's under standing policy, so ratcheting
-        over them would fail on their owner's commits and block work that is not
-        ours to gate. Absent by design, not by oversight - asserted so a later
-        "completeness" tidy-up cannot quietly add them.
+        The two PeakFinders' logic is another developer's under standing policy, so
+        ratcheting over them would fail on their owner's commits and block work that
+        is not ours to gate; NanoTrees is left out with them until it is reworked.
+        Absent by design, not by oversight - asserted so a later "completeness"
+        tidy-up cannot quietly add them.
         """
         listed = {name for names in mod.FAMILIES.values() for name in names}
         for excluded in ("PeakFinder.py", "Basic_PeakFinder.py", "NanoTrees.py"):

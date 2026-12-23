@@ -438,10 +438,12 @@ def test_plugin_subclass_compliance(base_class_name: str, plugin_cls: Type) -> N
                     )
 
             except (ValueError, TypeError) as exc:
-                # A method whose signature or hints cannot be read (a builtin, a
-                # C-extension slot, an unresolvable forward reference) has had none of
-                # the checks above applied to it. That used to pass silently, which
-                # made such a method look compliant; it is reported instead.
+                # A method whose signature cannot be read (a builtin, a C-extension
+                # slot) has had none of the checks above applied to it. That used to
+                # pass silently, which made such a method look compliant; it is
+                # reported instead. Hints that cannot be resolved do not arrive
+                # here: _safe_resolved_hints answers with none, and the raw
+                # annotation text is compared.
                 uninspectable.append((method_name, f"{type(exc).__name__}: {exc}"))
 
     # 3) Check docstring requirements

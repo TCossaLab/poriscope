@@ -566,8 +566,8 @@ class NanoTrees(MetaEventFitter):
         """
         # NOTE: padding_before/padding_after are Optional[int] per the
         # MetaEventFitter contract and are used here unguarded, so an event
-        # loader that supplies neither raises TypeError. Flagged, not fixed -
-        # the logic in this plugin belongs to its owner.
+        # loader that supplies neither raises TypeError. Flagged, not fixed: this
+        # method has no live caller.
         padding = np.hstack((data[:padding_before], data[-padding_after:]))  # type: ignore[operator]
         widths, heights = extractContiniousRegions(padding)
         assert len(widths) == len(heights)

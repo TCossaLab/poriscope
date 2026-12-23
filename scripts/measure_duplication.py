@@ -262,7 +262,10 @@ EXCLUDED: Dict[str, str] = {
         "ratchet over it would fail on their commits and gate work that is not ours"
     ),
     "poriscope/plugins/eventfitters/Basic_PeakFinder.py": "owner-held, as PeakFinder",
-    "poriscope/plugins/eventfitters/NanoTrees.py": "owner-held, as PeakFinder",
+    "poriscope/plugins/eventfitters/NanoTrees.py": (
+        "left out with the two PeakFinders; no longer owner-held, so it can be "
+        "measured once it is reworked"
+    ),
 }
 
 BASELINE_PATH = REPO_ROOT / ".duplication-baseline.json"

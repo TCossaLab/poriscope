@@ -29,12 +29,6 @@ Uses:
     independent of a live plugin bus or database backend.
 
 Notes:
-  - Several tests are annotated "documented" or "_bug" in their names; these
-    intentionally pin down current behaviour (including known quirks, e.g.
-    the double-Gaussian fallback fit's degenerate single-peak behaviour)
-    rather than asserting
-    an ideal/fixed outcome. Treat failures in these tests as a prompt to
-    re-evaluate intent, not just to "fix" them blindly.
   - Nothing answers the view's request signals in these tests, so any code path
     that depends on the Controller's answer should either connect a stand-in that
     calls the matching setter, or set the result on the mock_view fixture first.

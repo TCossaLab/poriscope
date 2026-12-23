@@ -121,10 +121,10 @@ class MetaSubsetTabModel(MetaModel):
 
     It is the Model half of the ``MetaSubsetTab*`` family, alongside
     ``MetaSubsetTabController``, ``MetaSubsetTabView`` and ``MetaSubsetTabControls``.
-    Its methods live here rather than on ``MetaModel`` because the three analysis tabs
-    that read a timeseries rather than a database - RawData, EventAnalysis and
-    Clustering - have no events table to query and no filter file to write, and
-    inheriting the API would say they did.
+    Its methods live here rather than on ``MetaModel`` because the other tabs have no
+    use for them: RawData, EventAnalysis and Conditioning read no metadata database,
+    and Clustering, which does query one, has no events to plot and no filter file to
+    write. Inheriting the API would say they did.
 
     A subclass still owes ``MetaModel`` its ``_init``.
 
