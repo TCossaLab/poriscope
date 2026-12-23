@@ -1066,11 +1066,14 @@ class Basic_PeakFinder(MetaEventFitter):
         # the event metadata dict, which the base contract declares as
         # Union[int, float, str, bool]. Flagged, not fixed.
         event_metadata["baseline_current"] = baseline_mean  # type: ignore[assignment]
+        # Rounded, not truncated: a start time multiplied back by the sample rate
+        # lands a hair under its index for about four indices in ten at 5 MHz, and
+        # int() would read the level from a slice one sample early.
         event_metadata["unfolded_level"] = self.find_mode_blockage_level(
             data[
-                int(
+                round(
                     sublevel_metadata["sublevel_start_times"][1] * samplerate * 1e-6
-                ) : int(
+                ) : round(
                     sublevel_metadata["sublevel_start_times"][-1] * samplerate * 1e-6
                 )
             ],

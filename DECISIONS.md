@@ -21,6 +21,31 @@ date and place it.
 
 ---
 
+## 2026-12-23 - The PeakFinders round a sublevel's start time to its sample, in 3.0 and not 4.0
+
+**Context.** `PeakFinder` and `Basic_PeakFinder` store each sublevel's start as `index * dt_us`
+microseconds and, to measure the event's blockage level, turn the first and last start back into
+sample indices with `int(t * samplerate * 1e-6)`. The product falls a hair short of the index for
+some indices, and `int` then names the sample before. The fix was queued for 4.0, because it moves a
+stored number, and held for the plugins' owner.
+
+**Decision** (Kyle, 2026-12-23, who tells the owner). Round at the three sites in 3.0.0. 3.0 is the
+release that changes results, and landing it here spares PeakFinder users a second change at 4.0.
+The analysis tabs' identical conversions have rounded since 3.0.
+
+**Evidence.** With the plugins' own `dt_us = 1.0 / samplerate * 1e6`, the index comes back short for
+42% of the first 50,000 indices at 5 MHz, 41% at 833,333 Hz, 20 of 50,000 at 4.17 MHz and none at
+500 kHz, 1 MHz or 3 MHz, so it bears on the lab's own rates. On a synthetic two-channel barcode
+database at 5 MHz (400 events), before against after: `PeakFinder` fitted the same 393 events;
+`primary_level`, `unfolded_level` and `folded_level` moved in 7 of them, by at most 1.07%; no
+peak type, prominence class, direction or sequence changed, and no classification confidence moved
+by more than 0.0007. `Basic_PeakFinder`'s `unfolded_level` moved in all 400, median 0.06%, at most
+1.18%. Real recordings were not compared.
+
+**Revisit if** a real recording shows a classification that changes with the one-sample shift.
+
+---
+
 ## 2026-12-23 - A CSV subset export reads a bare `id` as the event's when a plot would
 
 **Context.** Since 2026-10-08 the export selects events through `events` joined to `sublevels` and

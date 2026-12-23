@@ -14,6 +14,8 @@
 
 * **PeakFinder classifies each channel from its own events** and never pools channels; its classification report and plots are written per channel, as `<events file>_ch<N>_classification_report.txt` and `<events file>_ch<N>_<fit>_classification.png`
 
+* **`PeakFinder` and `Basic_PeakFinder` now measure an event's blockage level over exactly the samples between its first and last sublevel:** the stretch used to begin or end one sample early for about four sample positions in ten at 5 MHz and 833 kHz, so `primary_level`, `unfolded_level` and `folded_level` move slightly on recordings at those rates
+
 * **The Bessel filter now accepts low cutoffs it used to refuse;** filtered values at other cutoffs are unchanged to within a thousandth of the noise
 
 * **The CUSUM family (`CUSUM`, `ClassicCUSUM`, `IntraCUSUM`) now resolves sublevels that follow a large edge**, so fits will report more sublevels than before
@@ -251,6 +253,8 @@
 ### User-Facing Behaviour:
 
 #### General:
+
+* The log line for loading a filter now names the filter instead of the text `{subclass}`
 
 * A database the event loader or the metadata loader refuses, such as a file that is not a database, now shows one error dialog instead of two
 

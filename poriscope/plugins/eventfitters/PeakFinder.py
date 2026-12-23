@@ -1926,11 +1926,15 @@ class PeakFinder(MetaEventFitter):
 
         # The padding already includes whatever _locate_sublevel_transitions
         # trimmed off, so the span between the first and last sublevel start is
-        # exactly the trimmed event.
-        start_idx = int(
+        # exactly the trimmed event. Rounded, not truncated: a start time
+        # multiplied back by the sample rate lands a hair under its index for
+        # about four indices in ten at 5 MHz, and int() would drop a sample.
+        start_idx = round(
             sublevel_metadata["sublevel_start_times"][1] * samplerate * 1e-6
         )
-        end_idx = int(sublevel_metadata["sublevel_start_times"][-1] * samplerate * 1e-6)
+        end_idx = round(
+            sublevel_metadata["sublevel_start_times"][-1] * samplerate * 1e-6
+        )
         slice_data = data[start_idx:end_idx]
 
         self.logger.debug(
@@ -1958,13 +1962,7 @@ class PeakFinder(MetaEventFitter):
             )
 
         primary_level, _ = self.find_mode_blockage_level(
-            data[
-                int(
-                    sublevel_metadata["sublevel_start_times"][1] * samplerate * 1e-6
-                ) : int(
-                    sublevel_metadata["sublevel_start_times"][-1] * samplerate * 1e-6
-                )
-            ],
+            data[start_idx:end_idx],
             float(baseline_current),
             float(baseline_stdev),
         )
